@@ -1,0 +1,13 @@
+scenario,metric,lower_95,median,upper_95,observed,observed_in_95_interval
+historical_conflict,overall_mean,0.9,1.028,1.156,0.976,True
+historical_conflict,zero_proportion,0.378,0.428,0.48,0.444,True
+historical_conflict,max_count,6.0,8.0,11.0,8.0,True
+historical_conflict,between_group_sd,0.6171018504341883,0.7772478917778112,0.9758857304073288,0.765469043882806,True
+historical_discounted,overall_mean,0.856,0.978,1.102,0.976,True
+historical_discounted,zero_proportion,0.388,0.44,0.492,0.444,True
+historical_discounted,max_count,5.0,7.0,11.0,8.0,True
+historical_discounted,between_group_sd,0.5790548956014678,0.7312388125407305,0.9260850209608611,0.765469043882806,True
+weakly_informative,overall_mean,0.856,0.974,1.104,0.976,True
+weakly_informative,zero_proportion,0.39,0.442,0.494,0.444,True
+weakly_informative,max_count,5.0,7.0,11.0,8.0,True
+weakly_informative,between_group_sd,0.5731687783585583,0.7260319888635567,0.9199100766282482,0.765469043882806,True

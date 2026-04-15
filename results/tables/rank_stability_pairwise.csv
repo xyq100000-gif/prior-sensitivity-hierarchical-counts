@@ -1,0 +1,4 @@
+scenario_a,scenario_b,spearman_rank_correlation,pearson_posterior_mean_correlation,top_n,top_n_overlap,mean_absolute_rank_difference
+historical_conflict,historical_discounted,0.9966386554621849,0.9999519287252817,10,9,0.76
+historical_conflict,weakly_informative,0.9959663865546219,0.9999580624630869,10,9,0.88
+historical_discounted,weakly_informative,0.9956782713085233,0.9999411776719618,10,9,0.84
