@@ -1,4 +1,0 @@
-scenario,mu_shape,mu_rate,mu_prior_mean,mu_prior_sd,kappa_shape,kappa_rate,kappa_prior_mean,kappa_prior_sd
-historical_conflict,36.0,6.0,6.0,1.0,6.0,2.0,3.0,1.224744871391589
-historical_discounted,3.6,0.6,6.0,3.1622776601683795,6.0,2.0,3.0,1.224744871391589
-weakly_informative,1.0,1.0,1.0,1.0,6.0,2.0,3.0,1.224744871391589

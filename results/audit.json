@@ -1,0 +1,93 @@
+{
+  "versions": {
+    "python": "3.14.3",
+    "numpy": "2.4.2",
+    "scipy": "1.17.1"
+  },
+  "inputs_sha256": {
+    "design.json": "6dff09571431ce3e390b0faf9806c3323f6af38a734ff04edb75ec90b780bb6b",
+    "balanced_totals.csv": "62e4eb88a5aa0118e62d5358a4e9e03eadbb23ccdfe71440d8d69cb1961dd9a0",
+    "legacy_summary.json": "e4d5447fcb760b250e52b520214465cea6f4532d19bf589db7ef50fae9c9b72e"
+  },
+  "reference": {
+    "groups": 50,
+    "events": 488,
+    "exposure_per_group": 10.0,
+    "observed_rate": 0.976,
+    "distinct_totals": 22,
+    "tied_pairs": 51,
+    "boundary": {
+      "selected": 10,
+      "cutoff": 13,
+      "above": [
+        "G13",
+        "G16",
+        "G18",
+        "G28",
+        "G33",
+        "G36",
+        "G44",
+        "G49",
+        "G50"
+      ],
+      "tied": [
+        "G11",
+        "G20",
+        "G23"
+      ],
+      "remaining_slots": 1,
+      "possible_lists": 3,
+      "minimum_overlap": 9,
+      "maximum_overlap": 10
+    },
+    "tied_pair_superiority": 0.49999999999999734,
+    "spearman_with_midranks": 1.0,
+    "posterior_history_mass_mix50": 2.464424518741438e-13,
+    "log_bayes_factor_history_vs_weak": -29.031647889640766,
+    "known_mu_equal_density_points": [
+      3.778238701956596,
+      11.676452515891738
+    ],
+    "archived_inversions": {
+      "historical": 0,
+      "discounted": 0,
+      "weak": 0
+    }
+  },
+  "reference_checks": {
+    "prior_mass_max_abs": 9.681144774730897e-14,
+    "reference_max_abs": 2.615685446016869e-13,
+    "loo_max_abs": 2.753353101070388e-13,
+    "history_weight_max_relative": 8.193445921733655e-14,
+    "historical_pair": {
+      "draws": 200000,
+      "seed": 890617,
+      "simulated_gap": 0.07162205747898635,
+      "simulated_gap_mcse": 0.0016578495887865899,
+      "simulated_probability": 0.486505,
+      "simulated_probability_mcse": 0.0011176294870632896
+    }
+  },
+  "simulation": {
+    "cells": 20,
+    "panels_per_cell": 2000,
+    "panels": 40000,
+    "policies": [
+      "discounted",
+      "historical",
+      "mix10",
+      "mix50",
+      "mix90",
+      "pooled",
+      "weak"
+    ]
+  },
+  "simulation_checks": {
+    "panels": 76,
+    "log_z": 8.526512829121202e-13,
+    "mu": 2.220446049250313e-13,
+    "kappa": 5.972999872483342e-13,
+    "bins": 1.2323475573339238e-14,
+    "mu_cdf": 5.676570324908425e-13
+  }
+}

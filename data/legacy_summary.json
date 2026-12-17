@@ -1,0 +1,42 @@
+{
+  "sampled": {
+    "historical": {
+      "posterior_mu": 1.356946661433016,
+      "distinct_count_inversions": 0,
+      "largest_gap_inside_tie": 0.01524325368046997,
+      "tenth_label": "G20"
+    },
+    "discounted": {
+      "posterior_mu": 1.0027508993491439,
+      "distinct_count_inversions": 0,
+      "largest_gap_inside_tie": 0.017970623016934306,
+      "tenth_label": "G23"
+    },
+    "weak": {
+      "posterior_mu": 0.9707623073777183,
+      "distinct_count_inversions": 0,
+      "largest_gap_inside_tie": 0.01422932582343317,
+      "tenth_label": "G11"
+    }
+  },
+  "sampled_comparisons": [
+    {
+      "prior_a": "historical",
+      "prior_b": "discounted",
+      "spearman": 0.9966386554621849,
+      "overlap": 9
+    },
+    {
+      "prior_a": "historical",
+      "prior_b": "weak",
+      "spearman": 0.9959663865546219,
+      "overlap": 9
+    },
+    {
+      "prior_a": "discounted",
+      "prior_b": "weak",
+      "spearman": 0.9956782713085233,
+      "overlap": 9
+    }
+  ]
+}

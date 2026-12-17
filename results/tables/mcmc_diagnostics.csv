@@ -1,7 +1,0 @@
-scenario,parameter,effective_sample_size,rhat,mean_acceptance
-historical_conflict,mu,2058.0,1.0,0.29191666666666666
-historical_conflict,kappa,1550.0,1.0,0.29191666666666666
-historical_discounted,mu,3524.0,1.0,0.29628333333333334
-historical_discounted,kappa,2154.0,1.0,0.29628333333333334
-weakly_informative,mu,3763.0,1.0,0.30956666666666666
-weakly_informative,kappa,2395.0,1.0,0.30956666666666666

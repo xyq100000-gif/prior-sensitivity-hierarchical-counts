@@ -1,108 +1,61 @@
-# Prior Sensitivity and Shrinkage in a Bayesian Hierarchical Count Model
+# Bayesian group rates
 
-This repository studies a narrow methodological question in hierarchical Bayes: **when a historical prior points to the wrong population mean, what changes most after updating—predictive fit, group ranking, or the shrinkage target itself?**
+**Would you choose the group with the highest expected rate, or the one most likely to have the higher rate?**
 
-The analysis uses a fully synthetic grouped-count dataset with 50 groups observed over 10 periods. No course handout, assessment text, or supplied coursework data are included.
+They can be different. In a constructed example, group A has a posterior mean of **1.2035 events per period** against **1.1314** for B. Yet the probability that A has the higher underlying rate is **48.71%**. This study traces the difference to exposure, assumptions about the population and the reward for choosing well.
 
-## Model
+[Four-page study](reports/Case_Study.pdf) · [Download the bilingual explorer](https://github.com/xyq100000-gif/prior-sensitivity-hierarchical-counts/raw/refs/heads/main/index.html) · [Methods](docs/methods.md) · [Synthetic data](data/provenance.md)
 
-```text
-mu ~ Gamma(mu_shape, mu_rate)
-kappa ~ Gamma(kappa_shape, kappa_rate)
-lambda_i | mu, kappa ~ Gamma(kappa * mu, kappa)
-y_ij | lambda_i ~ Poisson(lambda_i)
+Open the downloaded **index.html** in a browser. Keep the historical prior and move A from one period to three. Then change the price of missing an alert. Switch to **中文** for Chinese. All calculations in the viewer run offline.
+
+![Estimated rates as exposure grows, with a separate decision for each objective](reports/dashboard.png)
+
+
+## Three comparisons
+
+### A ranking that could never reverse
+
+The archived synthetic panel contains 488 events across 50 groups. Each group has ten periods. The shared gamma-Poisson model gives every group a posterior mean of the form **A + B × total**, with the same positive B. A different common hyperprior cannot reverse two distinct totals in this design.
+
+The old simulation produced several top-ten lists. Nine groups had more than 13 events. Three groups tied at 13, filling ranks 10 through 12. All changes at the selection boundary came from ties. For groups with 14 and 13 events, the higher estimated rate still has only a 57.10% posterior chance of exceeding the other true rate under the weak prior. [Inspect the ordering](results/ranks.csv) and [leave-one-group-out scores](results/loo.csv).
+
+### A genuine reversal after changing exposure
+
+Add A with one event in one period and B with 11 events in ten periods to the original panel. A concentrated hypothetical historical prior centred at six pulls the short observation toward a higher population rate. Increasing A's exposure while preserving its observed rate reverses the expected-rate decision after two periods. With the weak prior, B always leads. All [40 comparisons](results/exposure.csv) are included.
+
+### When is borrowing worth it?
+
+The simulation compares seven forecasting policies on 40,000 independent training panels in 20 scenarios. Each predicts six count probabilities for a **new group**. The numbers below use eight groups, gamma-distributed rates and equal starting weights for the weak and historical components.
+
+| True mean | Change in excess log loss vs weak prior | Paired Monte Carlo SE | Interpretation |
+| ---: | ---: | ---: | --- |
+| 3 | +0.02488 | 0.00114 | Partial borrowing hurts |
+| 4 | +0.00903 | 0.00114 | A worse forecast can still yield a better alert |
+| 6 | −0.02927 | 0.00083 | The historical target matches |
+
+Loss is in nats per new group. At a true mean of four, the probability of at least five events is 36.98%. If an unnecessary alert costs one and a miss costs two, the mixture reduces expected regret by 0.04345 units. At equal costs it increases regret by 0.08163. No forecasts change between these comparisons.
+
+The [full simulation](results/simulation.csv) reports every scenario, including structural zeros, a fully pooled comparator and an additional interval-coverage check. The [cost sensitivity](results/costs.csv) reuses these forecasts at seven cost ratios. A finite polynomial expansion and independent two-dimensional quadrature check the numerical integration. See the [design](docs/design.json) and [verification record](results/audit.json).
+
+## Reproduce the evidence
+
+Use Python 3.14 in a fresh environment. The checked Windows run used CPython 3.14.3. After installation, the commands below work offline.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe run.py --out replay
+.\.venv\Scripts\python.exe verify.py --compare replay
+.\.venv\Scripts\python.exe presentation/build.py
 ```
 
-This parameterization separates:
+On macOS or Linux use `python3.14` and `.venv/bin/python`. Choose a new output directory. The study runs 25 tests, evaluates the priors and checks all 980 decision rows using an independent action-count formula. The comparison checks all eight results including a versioned audit record. Software versions and low-order numerical differences can change the reference files. For a quick check, run `python verify.py`.
 
-- `mu`: population-level shrinkage target
-- `kappa`: pooling strength
+The final command rebuilds the bilingual viewer in memory and compares it to the published HTML. Add `--out preview.html` to write a new file. For optional interface tests, make Playwright 1.62.1 available to Node.js and run `node presentation/check.cjs runs/browser` with Edge or set `BROWSER_PATH` to a Chromium executable. The [print source](presentation/brief.html) is a fixed narrative snapshot. Use A4, no margins and background graphics.
 
-The posterior mean for each group can be written as
+## Project history
 
-```text
-E[lambda_i | mu, kappa, y_i]
-= K / (kappa + K) * ybar_i + kappa / (kappa + K) * mu
-```
+The earlier panel is a fixed synthetic example with no known generating seed. This version includes its sufficient totals, an independent simulation with known truth and a separate sensitivity analysis. Historical information and alert costs are hypothetical. This follow-up was developed with AI assistance.
 
-so partial pooling is explicitly toward `mu`, not simply toward the empirical grand mean.
+[Original study](https://github.com/xyq100000-gif/prior-sensitivity-hierarchical-counts/tree/archive-v1-prior-study) · [Original commit](https://github.com/xyq100000-gif/prior-sensitivity-hierarchical-counts/commit/6f1cfb14d888fbb318412943e8b71c0a8b7ec5a7)
 
-## Prior scenarios
-
-Three priors are compared:
-
-- `historical_conflict`: strong prior centered far above the observed data
-- `historical_discounted`: same prior target, weaker concentration
-- `weakly_informative`: prior target close to the observed scale
-
-The observed dataset has:
-
-- overall mean = **0.976**
-- zero proportion = **0.444**
-- max count = **8**
-- between-group SD = **0.765**
-
-## Main findings
-
-1. **Prior predictive checks detect the mismatch immediately.**  
-   Coverage of the four observed summary metrics under the 95% prior-predictive interval is:
-
-   - `historical_conflict`: **0/4**
-   - `historical_discounted`: **2/4**
-   - `weakly_informative`: **4/4**
-
-2. **The strongest sensitivity is the posterior population mean.**  
-   Posterior `mu` summaries are:
-
-   - `historical_conflict`: **1.357** [1.079, 1.742]
-   - `historical_discounted`: **1.003** [0.823, 1.219]
-   - `weakly_informative`: **0.971** [0.796, 1.166]
-
-3. **Group ranking is comparatively robust.**  
-   The top five groups are unchanged across all three priors: **G18, G16, G49, G50, G13**.  
-   Between `historical_conflict` and `weakly_informative`, the Spearman rank correlation is **0.996**, the top-10 overlap is **9/10**, and the mean absolute rank difference is **0.880**.
-
-4. **Posterior predictive fit recovers even when the prior is wrong.**  
-   Coverage of the four observed summary metrics under the 95% posterior-predictive interval is:
-
-   - `historical_conflict`: **4/4**
-   - `historical_discounted`: **4/4**
-   - `weakly_informative`: **4/4**
-
-The practical takeaway is precise: a mismatched historical prior can be easy to flag with prior-predictive checks and can continue to shift the posterior shrinkage target after updating, even when posterior predictive fit and group ranking remain relatively stable.
-
-## Selected outputs
-
-Posterior shrinkage targets under the three priors:
-
-![Posterior population mean by prior](results/figures/posterior_population_mean_by_prior.png)
-
-Rank stability between the strongest conflicting prior and the weakly informative prior:
-
-![Rank stability](results/figures/rank_stability_historical_vs_weak.png)
-
-Additional outputs are in `results/figures/` and `results/tables/`, including full posterior group summaries and predictive-interval summaries.
-
-## Reproduce
-
-```bash
-pip install -r requirements.txt
-python src/run_analysis.py
-```
-
-## Repository layout
-
-```text
-.
-├── README.md
-├── requirements.txt
-├── data/
-│   └── simulated_grouped_counts.csv
-├── src/
-│   └── run_analysis.py
-├── results/
-│   ├── figures/
-│   └── tables/
-└── docs/
-    └── methods_note.md
-```
