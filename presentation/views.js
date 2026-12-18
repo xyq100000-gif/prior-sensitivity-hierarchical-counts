@@ -1,113 +1,1235 @@
-const state={page:'exposure',prior:'historical',time:1,count:13,pop:'gamma',n:8,mu:4,mix:'mix50',cost:2,known:6};
-const brand=()=>T('Prior sensitivity','先验敏感性');
-const subtitle=()=>T('Bayesian counts  /  Group decisions','贝叶斯计数  /  组间决策');
-const tabs=()=>[['exposure',T('Two groups','两组决策')],['ties',T('Ranking audit','排名复核')],['simulation',T('Simulation','模拟实验')],['cost',T('Alert costs','告警成本')],['evidence',T('Borrowing','信息借用')]];
-const footer=()=>T('Synthetic counts only. Every historical prior is hypothetical. Probabilities are conditional on the model and data.','全部使用模拟计数。历史先验来自假设，所有概率都依赖模型与观测。');
-const names=()=>({weak:T('Weak','弱先验'),historical:T('Historical','历史先验'),discounted:T('Discounted','折扣先验'),mix10:T('10% mixture','混合 10%'),mix50:T('50% mixture','混合 50%'),mix90:T('90% mixture','混合 90%'),pooled:T('Pooled','完全合并')});
-const priors=['weak','historical','discounted','mix50'],ratios=[.5,1,1.5,2,3,5,10];
-const priorField=()=>options('prior',T('Prior for the population rate','总体速率的先验'),priors.map(v=>[v,names()[v]]));
-const priordesc=()=>({weak:T('Weak prior centred at 1.','弱先验的均值为 1。'),historical:T('Concentrated historical prior centred at 6.','集中的历史先验，均值为 6。'),discounted:T('Historical mean 6, with ten times the variance.','历史先验均值仍为 6，方差扩大 10 倍。'),mix50:T('Initially equal weights on the weak and historical components.','弱先验和历史先验的初始权重各占一半。')})[state.prior];
-const choiceCard=(title,group,text)=>'<div class="choiceCard"><h3>'+title+'</h3><strong>'+T('Choose ','选 ')+group+'</strong><div class="small">'+text+'</div></div>';
-function exposure(){
- const m=D.exposure.filter(r=>r.prior===state.prior);
- const row=m.find(r=>r.exposure_a===state.time);
- const now=D.exposure.filter(r=>r.exposure_a===state.time);
- const opposite=row.choice_mean!==row.choice_probability;
- const time=state.time,prob=row.p_a_gt_b;
- downloadRows=D.exposure;
- const series=[{label:T('Group A','A 组'),color:'var(--accent)',values:take(m,'mean_a')},{label:T('Group B','B 组'),color:'var(--alt)',values:take(m,'mean_b')}];
- return intro(T('01   /   Unequal exposure','01   /   观测时长不同'),T('Which group would you choose?','你会选哪一组？'),T('A records one event per period. B records 11 in ten. Keep both observed rates fixed and give A more history. The model refits both groups against the same background of 50 groups.','A 组每期观测到 1 次事件，B 组 10 期共 11 次。保持双方观测速率不变，只延长 A 的观测时间。每个情景都在相同的 50 组背景上重新拟合。'))+
- tools(priorField(),options('time',T('Periods for A','A 组观测期数'),m.map(r=>[r.exposure_a,r.exposure_a])))+
- layout(panel(heading(T('Estimated event rates','每期事件速率的后验均值'),exportLink())+stats(
- stat(T('Mean A','A 组均值'),fmt(row.mean_a,4),time===1?T('1 event / 1 period','1 次事件，1 期'):time+T(' events / ',' 次事件，')+time+T(' periods',' 期'),'accent'),
- stat(T('Mean B','B 组均值'),fmt(row.mean_b,4),T('11 events / 10 periods','11 次事件，10 期')),stat(T('A minus B','A 减 B'),signed(row.gap,4),T('Events per period','次 / 期')))+
- trend(T('Mean rates by A exposure','两组速率随 A 观测期数的变化'),m.map(r=>r.exposure_a),series,.95,1.25,v=>fmt(v,2),time-1,3)+
- cap(T('Horizontal axis shows periods observed for A. Each point is a new fit. The ten constructed scenarios share the same background.','横轴为 A 组观测期数。每个点都重新拟合，10 个构造情景使用同一背景。'))),
- panel(heading(T('Two ways to define success','两种目标，各自选谁？'))+
- choiceCard(T('Maximise the expected rate','最大化选中组的期望速率'),row.choice_mean,T('Expected advantage of ','期望优势为 ')+fmt(Math.abs(row.gap),4)+T(' events per period.',' 次 / 期。'))+
- choiceCard(T('Pick the truly higher rate','尽可能猜对哪一组的真实速率更高'),row.choice_probability,T('Probability of a correct pick ','选对的后验概率为 ')+pct(Math.max(prob,1-prob))+T('.','。'))+
- mini(T('P(A > B)','A 胜过 B'),prob,pct(prob))+
- note('<b>'+T(opposite?'Different choices. ':'Same choice. ',opposite?'两个目标给出不同选择。':'两个目标选择一致。')+'</b>'+T('A long right tail can lift the mean even when a group wins less than half the time.','即使一组的胜率不足一半，右侧长尾也可能抬高它的期望值。'))+cap(priordesc())))+
- panel(heading(T('Same observations, different priors','相同观测，不同先验'))+table([T('Prior','先验'),T('Mean A','A 均值'),T('Mean B','B 均值'),T('Gap','差值'),'P(A > B)',T('Mean choice','按期望选'),T('Win choice','按胜率选')],now.map(r=>[names()[r.prior],fmt(r.mean_a,4),fmt(r.mean_b,4),signed(r.gap,4),pct(r.p_a_gt_b),r.choice_mean,r.choice_probability]),now.findIndex(r=>r.prior===state.prior))+
- cap(T('Under the historical prior the mean favours A for one or two periods. The win probability favours B in all ten scenarios. With ten periods each, the two groups have equal exposure.','历史先验下，按期望选择 A 仅出现在前两种情景。按胜率始终选 B。当双方观测期数都为 10 时，时长相同。')));
+const state = {
+  page: "sum",
+  year: 2024,
+  cv: 4,
+  region: "AU",
+  window: "all",
+  target: "drift",
+  compare: "drift_matched",
+  scope: "country",
+  country: "England",
+  fold: 0,
+  group: "all",
+  history: "hidden",
+  period: 6,
+  adjustment: "half",
+  pair: 0,
+  prior: "wide",
+  policy: "chance",
+  budget: 20,
+  model: "roads",
+};
+const brand = () => T("Counts in context", "分层计数与预测");
+const subtitle = () => T("Road collisions   /   Britain + Australia", "道路碰撞  /  英国与澳大利亚");
+const tabs = () => [
+  ["sum", T("The total", "总数")],
+  ["replicate", T("Two countries", "两国复核")],
+  ["transfer", T("New areas", "地区迁移")],
+  ["scores", T("Local scores", "地区评分")],
+  ["update", T("Traffic update", "车流更新")],
+  ["priors", T("Priors", "先验敏感性")],
+  ["review", T("Review lists", "记录复核")],
+];
+const footer = () =>
+  T(
+    "Each fatal collision counts once. GB data from DfT, Open Government Licence v3.0. Australian Road Deaths Database, BITRE, CC BY. Full attribution and dates in data/provenance.md. Historical model evaluation only.",
+    "计数单位是致命碰撞事件，每起只计一次。英国数据由 DfT 按 OGL 3.0 授权，澳大利亚数据来自 BITRE 的 ARDD，采用 CC BY。完整来源和日期见 data/provenance.md。仅用于历史模型检验。",
+  );
+const green = "var(--accent)",
+  gold = "var(--alt)",
+  ink = "var(--dark)",
+  slate = "#677b8e",
+  red = "#a73d3c";
+const unpack = (block) =>
+  block.values.map((row) => Object.fromEntries(block.fields.map((k, i) => [k, row[i]])));
+const rates = unpack(D.rates),
+  records = unpack(D.records),
+  points = unpack(D.overlap);
+const years = [2020, 2021, 2022, 2023, 2024, 2025];
+const avg = (rows, key) => mean(take(rows, key)),
+  total = (rows, key) => sum(take(rows, key));
+const yearPicker = () =>
+  menu(
+    "year",
+    T("Target year", "目标年"),
+    years.map((y) => [y, y]),
+  );
+const title = (id, en, zh) => "0" + id + "  /  " + T(en, zh);
+const asInt = (x) => fmt(x, 0);
+const yesNo = (n) =>
+  '<span class="' +
+  (n ? "inside" : "miss") +
+  '">' +
+  (n ? T("Inside", "覆盖") : T("Miss", "漏报")) +
+  "</span>";
+const bounds = (r) => asInt(r.lo) + " – " + asInt(r.hi);
+const keyLabel = (k) =>
+  ({
+    independent: T("Independent", "各自波动"),
+    shared: T("Shared", "共同波动"),
+    baseline: T("Five-year product", "五年独立基线"),
+    level: T("Last level", "保持水平"),
+    drift: T("With drift", "加入趋势"),
+    level_matched: T("Level · same mean", "水平 · 均值匹配"),
+    drift_matched: T("Drift · same mean", "趋势 · 均值匹配"),
+    country: T("Whole country", "留出整国"),
+    known: T("Known areas", "有本地历史"),
+    hidden: T("Hidden areas", "隐藏地区历史"),
+    all: T("All areas", "全部地区"),
+    small: T("Lower 50", "低里程 50 区"),
+    large: T("Upper 50", "高里程 50 区"),
+    middle: T("Middle 99", "中间 99 区"),
+    England: T("England", "英格兰"),
+    Scotland: T("Scotland", "苏格兰"),
+    Wales: T("Wales", "威尔士"),
+    roads: T("Roads + geography", "道路与地域"),
+    intercept: T("Intercept", "纯截距"),
+    inventory: T("Roads only", "仅道路"),
+    direct: T("Direct · 5 years", "本地五年"),
+    wide: T("Hierarchical", "分层模型"),
+    fixed: T("Static filter", "静态滤波"),
+    annual: T("Annual mixture", "年度混合"),
+    pooled: T("Pooled", "完全合并"),
+    recent: T("Roads · 5 years", "道路五年"),
+    trend: T("Rate trend", "基准率趋势"),
+    half_roads: T("50/50 + geography", "等权混合 · 含地域"),
+    half_inventory: T("50/50 roads only", "等权混合 · 仅道路"),
+    average_roads: T("Tuned + geography", "调权重 · 含地域"),
+    shrunk_roads: T("Shrunk + geography", "收缩权重 · 含地域"),
+    average_inventory: T("Tuned roads only", "调权重 · 仅道路"),
+    shrunk_inventory: T("Shrunk roads only", "收缩权重 · 仅道路"),
+    low: T("Lower centre", "较低中心"),
+    high: T("Higher centre", "较高中心"),
+    tight: T("Lower CV", "偏低变异"),
+    loose: T("Higher CV", "偏高变异"),
+    history: T("Earlier reports", "早年报告特征"),
+    one: T("Hierarchical · 1 year", "分层一年"),
+    year: T("Direct · 1 year", "本地一年"),
+    slow: T("Slow dynamics", "慢变滤波"),
+    fast: T("Fast dynamics", "快变滤波"),
+    diffuse: T("Extra spread", "扩大方差"),
+    chance: T("Chance of crossing", "达标概率"),
+    excess: T("Expected excess", "期望超出量"),
+    count: T("Expected count", "预期计数"),
+    carry: T("No update", "维持原预测"),
+    full: T("Full index ratio", "采用完整比值"),
+    half: T("Square root", "采用比值平方根"),
+    realised: T("Final mileage", "已知最终里程"),
+  })[k] || E(k);
+const pairs = (keys) => keys.map((s) => [s, keyLabel(s)]);
+const metricNote = () =>
+  cap(
+    T(
+      "RPS scores the entire distribution by adding squared errors in the cumulative probabilities. Lower is better. A 90% interval uses the 5th and 95th percentiles.",
+      "RPS 把每条累计概率与实际结果的平方偏差相加，越低越好。90% 区间取第 5 和第 95 百分位。",
+    ),
+  );
+const paper = (width, height, text, body) =>
+  '<svg class="chart" role="img" aria-label="' +
+  E(text) +
+  '" viewBox="0 0 ' +
+  width +
+  " " +
+  height +
+  '">' +
+  body +
+  "</svg>";
+const line = (x, y, b, c, color = "var(--line)", dash = "") =>
+  '<line x1="' +
+  x +
+  '" x2="' +
+  b +
+  '" y1="' +
+  y +
+  '" y2="' +
+  c +
+  '" stroke="' +
+  color +
+  '" stroke-dasharray="' +
+  dash +
+  '"/>';
+const label = (x, y, text, position = "middle", color = "var(--soft)", size = 12) =>
+  '<text x="' +
+  x +
+  '" y="' +
+  y +
+  '" text-anchor="' +
+  position +
+  '" fill="' +
+  color +
+  '" font-size="' +
+  size +
+  '">' +
+  E(text) +
+  "</text>";
+function histogram(a, b) {
+  const w = innerWidth < 550 ? 340 : 628,
+    h = w < 400 ? 253 : 289,
+    l = 43,
+    z = w - 11,
+    t = 38,
+    bottom = h - 36;
+  const each = (k) => D.bins[state.year + "_" + state.cv + "_" + k];
+  const local = each("independent"),
+    shared = each("shared");
+  const lo = Math.max(500, Math.floor((Math.min(a.observed, b.lo) - 80) / 100) * 100);
+  const hi = Math.min(3000, Math.ceil((Math.max(a.observed, b.hi) + 80) / 100) * 100);
+  const max = Math.ceil(10 * Math.max(...shared, ...local)) / 10;
+  const X = (n) => l + ((z - l) * (n - lo)) / (hi - lo),
+    Y = (n) => bottom - ((bottom - t) * n) / max;
+  let g = "";
+  for (let i = 0; i <= 4; i++) {
+    const v = (max * i) / 4;
+    g +=
+      line(l, Y(v), z, Y(v)) + label(l - 7, Y(v) + 4, pct(v, Number.isInteger(100 * v) ? 0 : 1), "end");
+  }
+  const step = Math.ceil((hi - lo) / (w < 400 ? 4 : 7) / 100) * 100;
+  for (let tick = lo; tick <= hi; tick += step) {
+    if (X(tick) > w - 19) continue;
+    g += label(X(tick), bottom + 22, asInt(tick));
+  }
+  for (const [values, color, alpha] of [
+    [shared, green, 0.34],
+    [local, gold, 0.4],
+  ]) {
+    let path = "";
+    for (let i = 1; i <= 100; i++) {
+      const x = 500 + (i - 1) * 25;
+      if (x < lo || x >= hi) continue;
+      const y = Y(values[i]);
+      g +=
+        '<rect x="' +
+        X(x) +
+        '" width="' +
+        (X(x + 25) - X(x)) +
+        '" y="' +
+        y +
+        '" height="' +
+        Math.max(0, bottom - y) +
+        '" fill="' +
+        color +
+        '" opacity="' +
+        alpha +
+        '"/>';
+      path += (path ? "L" : "M") + X(x) + " " + y + "H" + X(x + 25);
+    }
+    g += '<path d="' + path + '" fill="none" stroke="' + color + '" stroke-width="1.85"/>';
+  }
+  const ix = X(a.observed);
+  g += line(ix, t - 8, ix, bottom + 5, ink, "4 2");
+  g += label(
+    Math.min(w - 58, Math.max(70, ix)),
+    18,
+    T("Observed ", "实测 ") + asInt(a.observed),
+    "middle",
+    ink,
+    13,
+  );
+  return (
+    paper(w, h, T("Probability by groups of 25 fatal collisions", "每 25 起一组的预测概率"), g) +
+    legend([
+      { label: keyLabel("independent"), color: gold },
+      { label: keyLabel("shared"), color: green },
+    ])
+  );
 }
-function ties(){
- const a=D.balanced.find(r=>r.prior===state.prior),r=D.ranks.find(r=>r.count===state.count);
- const lo=D.loo.find(x=>x.prior===state.prior&&x.count===r.count);
- const nam=names(),idx=D.ranks.indexOf(r);
- const marks=Array.from({length:50},(_,i)=>'<span class="'+(i<9?'sure':i<12?'tied':'')+'"></span>').join('');
- const rank=x=>x.first_rank===x.last_rank?x.first_rank:x.first_rank+'–'+x.last_rank;
- downloadRows=D.ranks;
- return intro(T('02   /   Equal exposure','02   /   相同观测时长'),T('Three groups share the last place in the top ten','排名第十的名额，三个组并列'),T('All 50 groups were observed over ten periods. The posterior mean is an increasing straight line in each group’s count. A shared prior can change its slope and intercept while preserving every ordering.','50 组都观察了 10 期。各组后验均值是总计数的递增线性函数。共同先验会改变斜率和截距，但不会改变各组的先后与并列。'))+
- tools(priorField(),menu('count',T('Observed total','观测总数'),D.ranks.map(x=>[x.count,x.count+T(' events',' 次')])))+
- layout(panel(heading(T('Rank the expected rates','按期望速率排序'),exportLink())+
- '<div class="formula">'+T('Rate','速率')+' = '+fmt(a.intercept,4)+' + '+fmt(a.slope,4)+' × '+r.count+' = '+fmt(r[state.prior],4)+'</div>'+
- stats(stat(T('Positions','占据名次'),rank(r),r.groups.replaceAll('|',' · '),'accent'),stat(T('Top-ten share','进入前十的份额'),pct(r.top10_share,1),T('Uniform tie break','仅指均匀打破并列')),stat(T('Groups tied here','该计数的组数'),r.frequency,T('Count ','计数为 ')+r.count))+
- '<div class="groupBar" aria-hidden="true">'+marks+'</div>'+legend([{label:T('9 above','前 9 组'),color:'var(--accent)'},{label:T('3 at 13 events','3 组同为 13 次'),color:'var(--alt)'},{label:T('38 below','其余 38 组'),color:'#dfe4ed'}])+
- note(T('G11, G20 and G23 tie at 13 events. Pick one of them after taking the nine higher totals. Two valid lists can share either nine or ten names.','G11、G20、G23 均为 13 次。从更高的 9 组之后再选其中任意一组，两个合法名单可以重合 9 个或 10 个名字。'))),
- panel(heading(T('A separate uncertainty','真实排名仍有不确定性'))+
- stats(stat(T('P(14 beats 13)','14 次组真实速率较高的概率'),pct(a.p_14_gt_13),T('Latent rates','与 13 次组比较'),'accent'),stat(T('Population rate','总体速率'),fmt(a.mu,4),T('Posterior mean','后验均值')))+
- '<h3>'+T('Leave out one group','整组留出验证')+'</h3>'+mini(T('This total','所选总数'),lo.nll/10,fmt(lo.nll,3))+
- mini(T('Average loss','平均损失'),a.loo_nll/10,fmt(a.loo_nll,3),'#8b779f')+
- cap(T('Loss in nats per omitted group, scale 0–10. Each prediction refits the model on the other 49 groups. Lower is better.','单位为每个留出组的负对数损失（nat），图示范围为 0 至 10。用其他 49 组重新拟合，越低越好。'))+
- cap(priordesc())))+
- panel(heading(T('All 22 distinct counts','全部 22 个不同计数'))+table([T('Position','排名'),T('Events','事件数'),T('Groups','组数'),T('Weak','弱先验'),T('Historical','历史'),T('Discounted','折扣'),T('50% mixture','混合 50%')],D.ranks.map(x=>[rank(x),x.count,x.frequency,...priors.map(p=>fmt(x[p],4))]),idx));
+function totalView() {
+  const rows = D.national.filter((r) => Math.round(r.cv * 100) === state.cv);
+  downloadRows = rows;
+  const a = rows.find((r) => r.year === state.year && r.law === "independent"),
+    b = rows.find((r) => r.year === state.year && r.law === "shared");
+  const x = rows.filter((r) => r.law === "independent"),
+    y = rows.filter((r) => r.law === "shared");
+  const display = (rows) =>
+    rows.map((r) => [keyLabel(r.law), bounds(r), fmt(r.rps, 1), yesNo(r.covered)]);
+  const text =
+    state.cv === 0
+      ? T("With no multiplier, the two joint forecasts coincide.", "波动设为零，两套联合预测完全重合。")
+      : state.cv === 4
+        ? T(
+            "Development RPS selected 4%. Dropping any one of seven development years changes that choice. Six target years cannot establish long-run coverage.",
+            "按开发期 RPS 选出 4%。七个开发年中去掉任一年都会改选。六个检验年不足以推断长期覆盖率。",
+          )
+        : state.cv === 8
+          ? T(
+              "The interval score selected 8% in development. Sharing still missed 2020 and 2022.",
+              "按开发期区间分数选出 8%。共享变动仍漏掉了 2020 和 2022 年。",
+            )
+          : T(
+              "Sensitivity check only. Counts inside the interval typically increase with its width.",
+              "仅作敏感性检验。区间越宽，通常越容易覆盖真实值。",
+            );
+  return (
+    intro(
+      title(
+        1,
+        "Great Britain   ·   199 areas   ·   2020–25",
+        "英国大不列颠  ·  199 个地区  ·  2020–25",
+      ),
+      T("Same local forecasts. Different totals?", "每个地区的预测都一样，总数呢？"),
+      T(
+        "Give every area the same forecast under both models. Then draw one multiplier per area or use a single draw for all 199. The mean stays fixed. The uncertainty around the sum can change.",
+        "两个模型给每个地区完全相同的预测分布。一个让各区分别波动，另一个让 199 个地区共同波动。总数的均值相同，不确定性却会改变。",
+      ),
+    ) +
+    tools(
+      yearPicker(),
+      options(
+        "cv",
+        T("Annual variation", "年度波动幅度"),
+        [0, 4, 8, 12, 16].map((v) => [v, v + "%"]),
+      ),
+      exportLink(),
+    ) +
+    layout(
+      panel(
+        heading(
+          T("Total fatal collisions", "致命碰撞总数"),
+          '<span class="yearBadge">' + state.year + "</span>",
+        ) +
+          cap(
+            T(
+              "Probability per 25 collisions · central range shown",
+              "每 25 起一组的概率 · 展示中心范围",
+            ),
+          ) +
+          histogram(a, b) +
+          table(
+            [T("Multiplier", "波动"), T("90% interval", "90% 区间"), "RPS", T("Result", "结果")],
+            display([a, b]),
+            1,
+          ),
+      ),
+      panel(
+        heading(T("One year in detail", "单年细看")) +
+          stats(
+            stat(T("Predicted mean", "预测均值"), fmt(a.mean, 1), T("Both models", "两种模型")),
+            stat(
+              T("Recorded", "实际记录"),
+              asInt(a.observed),
+              T("Assigned areas", "归属明确的地区"),
+              "accent",
+            ),
+          ) +
+          heading(T("Six-year check", "六年检验")) +
+          cap(T("Years inside the 90% interval", "实际落在 90% 区间的年份数")) +
+          mini(keyLabel("independent"), total(x, "covered") / 6, total(x, "covered") + " / 6", gold) +
+          mini(keyLabel("shared"), total(y, "covered") / 6, total(y, "covered") + " / 6", green) +
+          table(
+            [T("Model", "模型"), T("Avg. width", "平均宽度"), T("Avg. RPS", "平均 RPS")],
+            [x, y].map((v) => [keyLabel(v[0].law), fmt(avg(v, "width"), 1), fmt(avg(v, "rps"), 2)]),
+            1,
+          ) +
+          note(text),
+      ),
+    ) +
+    panel(
+      heading(T("Which years changed the answer?", "哪些年份影响了结论？")) +
+        table(
+          [
+            T("Year", "年份"),
+            T("Actual", "实际"),
+            T("Independent interval", "独立区间"),
+            T("Shared interval", "共同区间"),
+            T("RPS change", "RPS 变化"),
+          ],
+          years.map((yr, i) => [
+            yr,
+            asInt(x[i].observed),
+            bounds(x[i]),
+            bounds(y[i]),
+            signed(y[i].rps - x[i].rps),
+          ]),
+          years.indexOf(state.year),
+        ) +
+        metricNote() +
+        cap(
+          T(
+            "Counts refer to police-reported fatal collisions across assigned areas. A collision with several deaths counts once. All forecasts use completed data through two years before the target, with revised DfT series.",
+            "按英国警方记录的致命碰撞次数计数，涉及多人死亡也只计一次。仅统计归属明确的地区。使用修订后的 DfT 数据，历史截到目标年前两年。",
+          ),
+        ),
+    )
+  );
 }
-const populations=()=>[['gamma',T('Gamma','伽马分布')],['extra_zeros',T('25% structural zeros','25% 结构性零')]];
-const targets=()=>state.pop==='gamma'?[1,2,3,4,5,6,8]:[1,4,6];
-function adjust(k){if(k==='pop'&&!targets().includes(state.mu))state.mu=4}
-function selectors(){
- return [options('pop',T('Rate population','真实速率分布'),populations()),options('n',T('Groups','组数'),[[8,8],[50,50]]),options('mu',T('True mean','真实均值'),targets().map(v=>[v,v])),menu('mix',T('Compare with weak prior','与弱先验比较'),Object.entries(names()).filter(x=>x[0]!=='weak'))];
+
+function replicate() {
+  const selected = D.external.filter(
+    (r) =>
+      r.panel === state.region &&
+      (state.window === "all" || (state.window === "first" ? r.year < 2020 : r.year >= 2020)),
+  );
+  const rows = (k) => selected.filter((r) => r.method === k),
+    x = rows(state.target),
+    y = rows(state.compare);
+  const gap = x.map((r, i) => r.rps - y[i].rps);
+  const same = state.compare === state.target + "_matched";
+  const colour = mean(gap) < 0 ? "accent" : "";
+  downloadRows = selected;
+  const keys = ["baseline", "drift", "drift_matched", "level", "level_matched"];
+  const titleRow = (k) => T("Average RPS", "平均 RPS") + " · " + keyLabel(k);
+  const axis = x.map((r, i) => (innerWidth < 550 && i % 2 ? null : String(r.year).slice(2)));
+  const shown = Math.ceil((1.05 * Math.max(...take(x, "rps"), ...take(y, "rps"))) / 40) * 40;
+  const au = state.region !== "GB";
+  const place = au ? T("Eight states and territories", "八个州和领地") : T("199 areas", "199 个地区");
+  return (
+    intro(
+      title(2, "Counts alone  ·  external check", "只用历史次数  ·  外部复核"),
+      T("Does the idea travel?", "换个国家，结论还成立吗？"),
+      T(
+        "Forecast the national total, then divide it into integer counts. Keep the allocation rule fixed and compare with a product of independent forecasts. Britain and Australia are fitted separately.",
+        "先预测全国总数，再分配成各地的整数计数。固定分配规则，与各区独立的预测比较。英国和澳大利亚分别拟合。",
+      ),
+    ) +
+    tools(
+      menu("region", T("Data", "数据"), [
+        ["AU", T("Australia", "澳大利亚")],
+        ["GB", T("Great Britain", "大不列颠")],
+        ["AU_2023_release", T("Australia · 2023 release", "澳大利亚 · 2023 版")],
+      ]),
+      options("window", T("Years", "年份"), [
+        ["all", T("All", "全部")],
+        ["first", "2014–19"],
+        ["last", state.region === "AU_2023_release" ? "2020–22" : "2020–25"],
+      ]),
+      menu("target", T("Total model", "总数预测"), pairs(["drift", "level"])),
+      menu("compare", T("Reference", "对照"), pairs(["baseline", "drift_matched", "level_matched"])),
+      exportLink(),
+    ) +
+    layout(
+      panel(
+        heading(
+          T("Yearly distribution score", "各年度分布评分"),
+          '<span class="yearBadge">' + x[0].year + "–" + x.at(-1).year + "</span>",
+        ) +
+          stats(
+            stat(titleRow(state.target), fmt(avg(x, "rps"))),
+            stat(titleRow(state.compare), fmt(avg(y, "rps"))),
+            stat(
+              T("Difference", "差值"),
+              signed(mean(gap)),
+              T("Negative favours total model", "负数表示总数模型更好"),
+              colour,
+            ),
+          ) +
+          trend(
+            T("Yearly RPS", "各年 RPS"),
+            axis,
+            [
+              { label: keyLabel(state.target), values: take(x, "rps"), color: green },
+              { label: keyLabel(state.compare), values: take(y, "rps"), color: gold },
+            ],
+            0,
+            shown,
+            asInt,
+          ) +
+          metricNote(),
+      ),
+      panel(
+        heading(T("What is held fixed?", "固定了什么？")) +
+          stats(
+            stat(
+              T("Annual wins", "胜出年数"),
+              gap.filter((v) => v < 0).length + " / " + x.length,
+              place,
+              "accent",
+            ),
+            stat(
+              T("90% hits", "90% 区间命中"),
+              total(x, "covered") + " / " + x.length,
+              T("Total model", "总数模型"),
+            ),
+          ) +
+          note(
+            same
+              ? T(
+                  "Every area has the same mean across these two methods. Variance, tails and dependence can all change. This check cannot isolate dependence alone.",
+                  "这两个方法对各区的均值完全相同。方差、尾部和依赖关系均可改变，不能把改善单独归因于相关性。",
+                )
+              : T(
+                  "Area means can differ here. To keep them equal, match the comparison label to the total forecast. The five-year product adds half an event per area before dividing by five.",
+                  "这里的地区均值可以不同。若想保持一致，请选与总数模型同名的匹配组。五年基线先给各区加半起，再除以五。",
+                ),
+          ) +
+          cap(
+            T(
+              "The preselected drift model lost on average to the five-year product in both 12-year panels. Against its own mean-matched reference, it won 9 of 12 years in each.",
+              "预先指定的趋势模型在两国十二年平均分都输给五年基线。换成均值匹配对照，两国都赢了十二年中的九年。",
+            ),
+          ) +
+          cap(
+            T(
+              "The older Australian release covers nine target years. Five of the 152 overlapping state-year counts changed in the later release.",
+              "澳洲旧版覆盖九个检验年。新版修订了 152 个重叠州年中的 5 个。",
+            ),
+          ),
+      ),
+    ) +
+    panel(
+      heading(T("All five specifications", "全部五种设定")) +
+        table(
+          [
+            T("Method", "方法"),
+            "RPS",
+            T("Hits", "命中"),
+            T("Width", "宽度"),
+            T("Interval score", "区间分数"),
+            T("Local log loss", "地区对数损失"),
+          ],
+          keys.map((k) => {
+            const r = rows(k);
+            return [
+              keyLabel(k),
+              fmt(avg(r, "rps")),
+              total(r, "covered") + " / " + r.length,
+              fmt(avg(r, "width"), 1),
+              fmt(avg(r, "interval_score"), 1),
+              fmt(avg(r, "nll"), 4),
+            ];
+          }),
+          [keys.indexOf(state.target), keys.indexOf(state.compare)],
+        ) +
+        cap(
+          T(
+            "Each method assigns the same probabilities to area allocations conditional on a given total. These counts-only comparisons use no road information. Lower loss is better. Coverage should be read alongside width.",
+            "给定总数，五种方法对各地分配的概率完全相同。这组复核不使用道路信息。损失越小越好，覆盖率要和区间宽度一起看。",
+          ),
+        ),
+    )
+  );
 }
-const simcell=()=>D.simulation.filter(r=>r.population===state.pop&&r.groups===state.n&&r.true_mu===state.mu);
-const meaning=()=>T('Relative to the weak prior, a negative difference favours the selected model. Each comparison pairs the same 2,000 independent training panels. The Monte Carlo standard error (MCSE) reflects simulation noise.','与弱先验相比，负差值表示所选模型损失较低。每项比较都在相同的 2,000 组独立模拟面板上配对进行。蒙特卡洛标准误（MCSE）衡量模拟波动。');
-function simulation(){
- const rows=simcell(),c=rows.find(r=>r.prior===state.mix);
- const compare=D.simulation.filter(r=>r.groups===state.n&&r.prior===state.mix&&r.population===state.pop);
- const j=targets().indexOf(state.mu);
- downloadRows=rows;
- const scale=Math.max(...compare.map(r=>Math.abs(r.delta_log_vs_weak)),.0001);
- const colors=compare.map(x=>x.delta_log_vs_weak>0?'var(--bad)':'var(--good)');
- return intro(T('03   /   Predict a new group','03   /   预测一个新组'),T('When does borrowing improve the forecast?','什么情况下借用历史信息更有帮助？'),T('Seven models see the same panels. Each predicts the probabilities of 0, 1, 2, 3, 4 or 5+ events over one period for an unseen group. The simulation knows the true distribution.','七个模型看到完全相同的训练面板，预测新组在一期内发生 0、1、2、3、4、5 次及以上事件的概率。模拟里知道真实分布。'))+
- tools(...selectors())+
- layout(panel(heading(T('Change in excess log loss','超额对数损失之差'),exportLink())+
- stats(stat(T('Difference','差值'),signed(c.delta_log_vs_weak,5),T('Nats / new group','nat / 新组'),c.delta_log_vs_weak>0?'bad':'good'),stat('MCSE',fmt(c.delta_log_mcse,5),T('Paired','配对')),stat(T('Interval coverage','区间覆盖率'),pct(c.mu95_coverage),T('Nominal 95%','名义 95%')))+
- compare.map((r,i)=>mini((i===j?'● ':'')+'μ = '+r.true_mu,Math.abs(r.delta_log_vs_weak)/scale,signed(r.delta_log_vs_weak,5),colors[i])).join('')+cap(T('Bar length shows absolute change. Signs show direction. The dot marks the selected population.','条形长度代表绝对差异，正负号表示方向。圆点标出所选均值。'))+cap(meaning())),
- panel(heading(T('What is being measured?','指标怎么读？'))+
- choiceCard2(T('Prediction quality','预测质量'),fmt(c.excess_log,5),T('Expected excess log loss against the true future distribution. Zero is ideal.','相对真实未来分布的期望超额对数损失，越接近零越好。'))+
- choiceCard2(T('Uncertainty in the mean','总体均值的不确定性'),fmt(Math.round(c.mu95_coverage*c.replicates),0)+' / 2,000',T('How often the 95% posterior interval for the population mean contains the fixed truth. This follow-up check is separate from predictive coverage.','总体均值的 95% 后验区间包含固定真值的次数。该追加检验不同于未来预测区间的覆盖率。'))+
- note(T('When 25% of groups have a structurally zero rate, the remaining groups have higher means so the overall mean stays fixed.','当 25% 的组速率固定为零时，其余组的平均速率提高，因此总体均值保持不变。'))))+
- panel(heading(T('All seven models for this population','该情景的全部七个模型'))+table([T('Model','模型'),T('Mean RMSE','均值 RMSE'),T('Excess loss','超额损失'),T('95% coverage','95% 覆盖率'),T('Mean P(5+)','平均 P(5+)'),T('History mass','历史成分权重')],rows.map(r=>[names()[r.prior],fmt(r.mu_rmse,4),fmt(r.excess_log,5),pct(r.mu95_coverage),pct(r.mean_p5),r.history_mean==null?'–':pct(r.history_mean,3)]),rows.indexOf(c))+
- cap(T('The number on each mixture is its starting historical weight. The final column averages its updated weight across panels. Each training group contributes two exposure units.','混合模型的百分比表示历史成分的初始权重，末列为更新后权重的跨面板均值。每个训练组观察两期。')));
+function vertices(rows) {
+  const sorted = [...rows].sort((a, b) => a.x - b.x || a.y - b.y);
+  const side = (pts) => {
+    const h = [];
+    for (const p of pts) {
+      while (h.length > 1) {
+        const a = h.at(-2),
+          b = h.at(-1);
+        if ((b.x - a.x) * (p.y - a.y) > (b.y - a.y) * (p.x - a.x)) break;
+        h.pop();
+      }
+      h.push(p);
+    }
+    return h.slice(0, -1);
+  };
+  return [...side(sorted), ...side(sorted.reverse())];
 }
-function choiceCard2(t,v,d){return '<div class="choiceCard"><h3>'+t+'</h3><strong>'+v+'</strong><div class="small">'+d+'</div></div>'}
-function cost(){
- const c=simcell().find(r=>r.prior===state.mix);
- const rows=D.costs.filter(r=>r[0]===state.pop&&r[1]===state.n&&r[2]===state.mu).map(([population,groups,true_mu,prior,miss_cost,alert_rate,regret,delta,mcse])=>({population,groups,true_mu,prior,miss_cost,alert_rate,regret,delta,mcse}));
- const row=(v,k=state.mix)=>rows.find(r=>r.miss_cost===v&&r.prior===k);
- const cur=row(state.cost),base=row(state.cost,'weak'),level=1/(1+state.cost);
- const costLabel=T('Cost of missing 5+ events','漏报 5 次及以上的成本');
- downloadRows=rows;
- return intro(T('04   /   Reprice the alert','04   /   重估告警代价'),T('Same forecast, different action','保持预测不变，改变行动门槛'),T('An unnecessary alert costs one unit. Set the cost of missing a group with at least five events. Trigger an alert only when the predictive probability exceeds the threshold.','误报成本固定为 1。调整漏掉一个至少发生 5 次事件的组所需承担的代价。只有模型预测概率严格超过门槛时才告警。'))+
- tools(...selectors(),options('cost',costLabel,ratios.map(v=>[v,v])))+
- layout(panel(heading(T('Alert frequency','告警频率'),exportLink())+
- stats(stat(T('Threshold','告警门槛'),pct(level),T('1 / (1 + miss cost)','1 / (1 + 漏报成本)'),'accent'),stat(T('True P(5+)','真实 P(5+)'),pct(c.true_p5),T('One future group','一个未来新组')))+
- mini(names().weak,base.alert_rate,pct(base.alert_rate),'var(--soft)')+mini(names()[state.mix],cur.alert_rate,pct(cur.alert_rate))+
- cap(T('Fraction of training panels that trigger an alert for a new group. With known truth, the cheaper action is ','在全部训练面板中，对新组发出告警的比例。若知道真实分布，更省成本的决策为 ')+T(c.true_p5>level?'alert.':'no alert.',c.true_p5>level?'告警。':'不告警。'))+
- tip(T('Expected cost of alerting is 1 − P(5+). Silence costs the missed-event penalty times P(5+). Regret measures the extra cost compared with knowing the true probability.','告警的期望成本为 1 − P(5+)，不告警的期望成本为漏报代价乘 P(5+)。后悔值衡量相对已知真概率时最优行动的额外代价。'))),
- panel(heading(T('Effect relative to the weak prior','相对弱先验的变化'))+choiceCard2(T('Change in expected cost','期望成本之差'),signed(cur.delta,5),T('Hypothetical units per new group. Paired MCSE ','每个新组的假设成本单位。配对标准误 ')+fmt(cur.mcse,5))+
- choiceCard2(T('Change in log loss','对数损失之差'),signed(c.delta_log_vs_weak,5),T('Nats per new group. The distribution score stays fixed as costs change.','单位为 nat / 新组。改变成本并不改变分布评分。'))+
- note(T('The original design used a miss cost of 2. Other costs are a sensitivity analysis on the same simulated panels.','原始设计把漏报代价设为 2，其余成本是假设变化后的追加分析，沿用原模拟面板。'))),'equal')+
- panel(heading(T('All missed-event costs','不同漏报成本下的比较'))+table([T('Cost','成本'),T('Threshold','门槛'),T('Weak regret','弱先验后悔值'),T('Model regret','模型后悔值'),T('Change','差值'),'MCSE'],ratios.map(v=>[v,pct(1/(1+v)),fmt(row(v,'weak').regret,5),fmt(row(v).regret,5),signed(row(v).delta,5),fmt(row(v).mcse,5)]),ratios.indexOf(state.cost))+cap(meaning()));
+function hullPlot(train, hold) {
+  const all = [...train, ...hold],
+    w = innerWidth < 550 ? 340 : 620,
+    h = 300;
+  const x = take(all, "x"),
+    y = take(all, "y"),
+    lo = Math.floor(Math.min(...x)),
+    hi = Math.ceil(Math.max(...x)),
+    low = Math.floor(Math.min(...y)),
+    top = Math.ceil(Math.max(...y));
+  const X = (v) => 43 + ((w - 67) * (v - lo)) / (hi - lo),
+    Y = (v) => h - 48 - ((h - 80) * (v - low)) / (top - low);
+  let g = label(40, 14, T("Log road length in miles", "道路长度的自然对数 · 英里"), "start");
+  for (let i = 0; i <= 4; i++) {
+    const k = lo + ((hi - lo) * i) / 4,
+      a = low + ((top - low) * i) / 4;
+    g +=
+      line(X(k), Y(low), X(k), Y(top)) +
+      label(X(k), h - 26, fmt(k, 1)) +
+      line(X(lo), Y(a), X(hi), Y(a)) +
+      label(32, Y(a) + 4, fmt(a, 1), "end");
+  }
+  g +=
+    '<polygon points="' +
+    vertices(train)
+      .map((p) => X(p.x) + "," + Y(p.y))
+      .join(" ") +
+    '" fill="var(--tint)" stroke="' +
+    green +
+    '" stroke-width="1.5" stroke-dasharray="5 4"/>';
+  for (const r of all) {
+    const sel = hold.includes(r);
+    const color = sel ? (r.outside ? gold : green) : slate,
+      rad = sel ? 4 : 2.3;
+    g +=
+      "<circle " +
+      (sel ? 'data-place="' + E(r.area) + '" ' : "") +
+      'cx="' +
+      X(r.x) +
+      '" cy="' +
+      Y(r.y) +
+      '" r="' +
+      rad +
+      '" fill="' +
+      color +
+      '" opacity="' +
+      (sel ? 0.87 : 0.62) +
+      '" stroke="white" stroke-width=".55"><title>' +
+      E(D.areas[r.area]) +
+      " · " +
+      fmt(r.x, 2) +
+      " / " +
+      fmt(r.y, 2) +
+      "</title></circle>";
+  }
+  return (
+    paper(
+      w,
+      h,
+      T("Training feature hull and held-out points", "训练集特征凸包与留出点"),
+      g + label(w / 2, h - 3, T("Log traffic per road mile", "每英里道路车流强度的自然对数")),
+    ) +
+    legend([
+      { color: slate, label: T("Training", "训练区") },
+      { color: green, label: T("Held · inside", "留出 · 范围内") },
+      { color: gold, label: T("Held · outside", "留出 · 范围外") },
+    ])
+  );
 }
-function evidence(){
- const data=D.borrowing.filter(r=>r.mu<=12),idx=data.findIndex(r=>r.mu===state.known),q=data[idx];
- downloadRows=data;
- const s=['mix10','mix50','mix90'].map((k,j)=>({label:names()[k],values:take(data,k),color:['var(--alt)','var(--accent)','#66678d'][j]}));
- return intro(T('05   /   Mixture weights','05   /   混合权重'),T('How much weight does the historical prior get?','历史成分会得到多少权重？'),T('This calculation assumes the population mean is known exactly. Change the mean to see which prior assigns more density to it. Finite-panel estimates in the simulation answer a different question.','本页假定总体均值已知。调整均值，查看两种先验分别在该处赋予多少密度。模拟实验的有限样本结果则对总体均值的不确定性进行了积分。'))+
- tools(options('known',T('Known population mean','已知总体均值'),[1,2,3,4,5,6,7,8,9,10,11,12].map(v=>[v,v])))+
- layout(panel(heading(T('Conditional historical weight','给定均值时的历史成分权重'),exportLink())+stats(...['mix10','mix50','mix90'].map(k=>stat(names()[k],pct(q[k],2),T('At μ = ','当 μ = ')+state.known,k==='mix50'?'accent':'')))+trend(T('Conditional weight by mean','权重随均值的变化'),data.map(r=>Number.isInteger(r.mu)&&r.mu%2===0?r.mu:null),s,0,1,x=>pct(x,0),idx,4,false)+cap(T('Horizontal axis shows the known population mean. Legend values give initial historical mass.','横轴为已知总体均值，图例为历史成分的初始权重。'))),
- panel(heading(T('Why the curve bends','为什么曲线会转向？'))+choiceCard2(T('Log density ratio','对数密度比'),signed(q.log_density_ratio,3),T('Historical Gamma(36, 6) versus weak Gamma(1, 1), with rate parameterisation. A positive value favours history.','历史 Gamma(36, 6) 对比弱 Gamma(1, 1)，第二个参数为率。正数表示历史成分密度更大。'))+
- note(T('With equal starting weights, the history density is higher between 3.778 and 11.676. The weight peaks at 7, even though the historical mean is 6.','先验各占一半时，历史密度仅在 3.778 和 11.676 之间更高。历史均值虽为 6，权重却在 7 达到峰值。'))+cap(T('The weight compares two assumed distributions. It cannot certify the reliability of historical information.','该权重只比较这两种假设分布，不能认证历史信息是否可靠。'))));
+function transfer() {
+  const byCountry = state.scope === "country";
+  const rows = points.filter((r) => r.case === state.scope && r.year === state.year);
+  const folded = byCountry ? state.country : state.fold;
+  const slice = rows.filter((r) => r.fold === folded),
+    train = rows.filter((r) => r.fold !== folded);
+  const outside = slice.filter((r) => r.outside);
+  const h = D.transfer.filter((r) => r.group === "all").sort((a, b) => a.nll - b.nll);
+  const differences = avg(slice, "roads_minus_intercept");
+  downloadRows = slice.map((s) => ({ ...s, name: D.areas[s.area] }));
+  return (
+    intro(
+      title(3, "Geographic transfer  ·  exploratory", "跨地区迁移  ·  探索性分析"),
+      T("How far outside the training data?", "新地区离训练数据有多远？"),
+      T(
+        "Hide every historical collision count for a set of areas. A dot outside the boundary has a combination of road length and traffic intensity beyond the training sample. Each dot is one area.",
+        "对一组地区，隐藏它们过去所有的碰撞记录。边界外的点表示道路长度与车流强度的组合超出了训练样本范围。每个点是一个地区。",
+      ),
+    ) +
+    tools(
+      yearPicker(),
+      options("scope", T("Holdout", "留出方式"), pairs(["country", "hidden"])),
+      byCountry
+        ? menu("country", T("Withhold", "隐藏"), pairs(["England", "Scotland", "Wales"]))
+        : menu(
+            "fold",
+            T("Holdout group", "留出分组"),
+            [0, 1, 2, 3, 4].map((k) => [k, k + 1]),
+          ),
+      exportLink(),
+    ) +
+    layout(
+      panel(
+        heading(
+          T("Road features at the cutoff", "截止时的道路特征"),
+          '<span class="yearBadge">' + (state.year - 2) + "</span>",
+        ) +
+          hullPlot(train, slice) +
+          '<div class="detail"><label><span>' +
+          T("Inspect a held area", "查看一个留出地区") +
+          '</span><select id="heldName">' +
+          [...slice]
+            .sort((a, b) => D.areas[a.area].localeCompare(D.areas[b.area]))
+            .map((r) => '<option value="' + E(r.area) + '">' + E(D.areas[r.area]) + "</option>")
+            .join("") +
+          '</select></label><div id="peek" aria-live="polite"></div></div>' +
+          cap(
+            T(
+              "Intensity uses million motor vehicle miles per road mile. The outline is the convex hull in log coordinates, before any standardisation. Choose a coloured point or use the menu.",
+              "强度以每英里道路的百万机动车英里衡量。轮廓是标准化前的对数特征凸包。可选择彩色点或下拉菜单查看地区。",
+            ),
+          ),
+      ),
+      panel(
+        heading(T("Selected holdout", "当前留出组")) +
+          stats(
+            stat(
+              T("Outside", "凸包外"),
+              outside.length + " / " + slice.length,
+              T("Held areas", "留出地区"),
+              "accent",
+            ),
+            stat(
+              T("Log loss change", "对数损失变化"),
+              signed(differences, 3),
+              T("Roads minus intercept", "道路模型减截距模型"),
+            ),
+          ) +
+          table(
+            [T("Subset", "子集"), T("Areas", "地区数"), T("Change", "差值")],
+            [slice.filter((r) => !r.outside), outside].map((q, i) => [
+              i ? T("Outside", "范围外") : T("Inside", "范围内"),
+              q.length,
+              q.length ? signed(avg(q, "roads_minus_intercept"), 3) : "—",
+            ]),
+          ) +
+          note(
+            T(
+              "A negative difference favours road features. In six whole-country tests, 167 of 198 London observations fell outside the boundary, versus 19 with five groups. Elsewhere, extrapolation did not always hurt.",
+              "负差值表示道路信息有帮助。六年整国留出中，伦敦 198 条记录有 167 条落在边界外，分成五组时只有 19 条。在其他地方，外推未必更差。",
+            ),
+          ) +
+          cap(
+            T(
+              "Leaving out England also removes all examples of the London indicator. Two continuous features cannot reveal this problem.",
+              "留出英格兰也会移除全部伦敦样本。两项连续特征的图无法显示这个问题。",
+            ),
+          ),
+      ),
+    ) +
+    panel(
+      heading(T("Can two imperfect models help each other?", "混合两个不完美的预测会怎样？")) +
+        cap(
+          T(
+            "All country holdouts, 2020–25. Each area-year has equal weight. Combine probabilities with the intercept model. The tuning procedure uses only the other countries.",
+            "汇总 2020–25 全部整国留出记录，各地区年等权。将特征模型与截距模型的概率混合，调权重时只使用另外两地的记录。",
+          ),
+        ) +
+        table(
+          [
+            T("Method", "方法"),
+            T("Log loss", "对数损失"),
+            T("Change", "变化"),
+            T("Years won", "胜出年份"),
+            "RPS",
+          ],
+          h.map((r) => [
+            keyLabel(r.method),
+            fmt(r.nll, 4),
+            signed(r.delta, 4),
+            r.method === "intercept" ? "—" : r.winning_years + " / 6",
+            fmt(r.rps, 3),
+          ]),
+          h.findIndex((r) => r.method === "half_roads"),
+        ) +
+        cap(
+          T(
+            "The equal mixture wins on mean log loss overall, but still loses to the intercept in London. The rule was investigated after the original comparison.",
+            "等权混合的整体对数损失最低，在伦敦仍输给截距模型。这项检查是在看到原结果后增加的。",
+          ),
+        ),
+    )
+  );
 }
-function page(){return ({exposure,ties,simulation,cost,evidence})[state.page]()}
+
+function scores() {
+  const rows = D.scores
+    .filter((r) => r.case === state.history && r.group === state.group)
+    .sort((a, b) => a.nll - b.nll);
+  downloadRows = rows;
+  const road = rows.find((r) => r.method === "roads"),
+    ref = rows.find((r) => r.method === "intercept");
+  const pivot = D.contrasts.find(
+    (r) => r.case === state.history && r.first === "roads" && r.reference === "intercept",
+  );
+  const pit = D.pit[state.history + "_roads"];
+  const rows2 = D.coherence;
+  const coherent = ["independent4", "shared4", "shared8", "level_dirichlet", "drift_dirichlet"];
+  const names = [
+    T("Independent 4%", "独立 4%"),
+    T("Shared 4%", "共同 4%"),
+    T("Shared 8%", "共同 8%"),
+    T("Level + shares", "保留水平后分配"),
+    T("Drift + shares", "引入趋势后分配"),
+  ];
+  return (
+    intro(
+      title(4, "British area forecasts  ·  2020–25", "英国地区预测  ·  2020–25"),
+      T("What does local history buy?", "本地历史信息值多少？"),
+      T(
+        "Compare the probability assigned to each recorded count. A single year, a five-year window and a full history offer different amounts of evidence. Lower loss is better.",
+        "比较模型赋予实际次数的概率。单年、最近五年和完整历史提供不同分量的证据。损失越低越好。",
+      ),
+    ) +
+    tools(
+      options("history", T("Available records", "历史条件"), pairs(["known", "hidden", "country"])),
+      menu(
+        "group",
+        T("Exposure or geography", "里程或地区"),
+        pairs(["all", "small", "middle", "large", "England", "Scotland", "Wales"]),
+      ),
+      exportLink(),
+    ) +
+    layout(
+      panel(
+        heading(
+          T("Local outcomes", "地区结果"),
+          '<span class="yearBadge">' + asInt(road.n) + T(" records", " 条") + "</span>",
+        ) +
+          table(
+            [T("Model", "模型"), T("Log loss", "对数损失"), "RPS", "MAE", T("Coverage", "覆盖率")],
+            rows.map((r) => [
+              keyLabel(r.method),
+              fmt(r.nll, 4),
+              fmt(r.rps, 3),
+              fmt(r.mae, 2),
+              pct(r.coverage, 1),
+            ]),
+            rows.findIndex((r) => r.method === "roads"),
+          ) +
+          cap(
+            T(
+              "Local RPS groups 129 and higher into a final bin. MAE is mean absolute error of predicted counts. Coverage uses discrete central 90% intervals.",
+              "地区 RPS 把 129 起及以上合在最后一格。MAE 是预测均值的平均绝对误差。覆盖率使用离散的中央 90% 区间。",
+            ),
+          ),
+      ),
+      panel(
+        heading(T("Adding roads and geography", "增加道路和地域特征")) +
+          stats(
+            stat(
+              T("Log loss change", "对数损失变化"),
+              signed(road.nll - ref.nll, 4),
+              T("vs. intercept", "相对纯截距"),
+              road.nll < ref.nll ? "accent" : "",
+            ),
+            stat(
+              T("Coverage", "实际覆盖率"),
+              pct(road.coverage, 1),
+              T("Model mass ", "模型区间内概率 ") + pct(road.expected_coverage, 1),
+            ),
+          ) +
+          note(
+            T("Across all areas, the log-loss change was ", "全部地区的损失差为 ") +
+              signed(pivot.loss, 4) +
+              T(
+                ". Resampling entire area histories gave a 95% range of ",
+                "。按整段地区历史重抽样，95% 范围为 ",
+              ) +
+              signed(pivot.area_low, 4) +
+              " / " +
+              signed(pivot.area_high, 4) +
+              T(". This holds the six years fixed.", "。这一范围以六个固定年份为条件。"),
+          ) +
+          divider +
+          heading(T("Calibration · all areas", "概率校准 · 全部地区")) +
+          pit
+            .map((v, i) =>
+              mini(10 * i + "–" + (10 * i + 10) + "%", v / 0.2, pct(v, 1), i % 2 ? green : slate),
+            )
+            .join("") +
+          cap(
+            T(
+              "Integrated randomised PIT for the road model. Each bar would average 10% under perfect calibration. A full track represents 20%.",
+              "道路模型的离散概率积分变换，对随机化解析取平均。理想校准时每组约为 10%，满格表示 20%。",
+            ),
+          ),
+      ),
+    ) +
+    panel(
+      heading(T("Exploratory check · forecast the sum first", "追加检验 · 先预测总数")) +
+        cap(
+          T(
+            "Known areas only, all six years. A random vector of area shares divides up the forecast total. This approach can improve RPS while requiring much wider intervals.",
+            "使用全部已知地区和六个目标年。先预测总数，再通过一组随机份额分配给各地区。这样可以改善 RPS，但往往需要更宽的区间。",
+          ),
+        ) +
+        table(
+          [
+            T("Joint forecast", "联合预测"),
+            T("Local loss", "地区损失"),
+            T("Total RPS", "总数 RPS"),
+            T("Total width", "总数区间宽度"),
+            T("Covered years", "覆盖年数"),
+            T("Vector log loss", "联合对数损失"),
+          ],
+          coherent.map((m, i) => {
+            const r = rows2.filter((a) => a.method === m);
+            return [
+              names[i],
+              fmt(avg(r, "nll"), 4),
+              fmt(avg(r, "total_rps")),
+              fmt(avg(r, "total_width"), 1),
+              total(r, "total_hit") + " / 6",
+              fmt(avg(r, "joint_loss"), 2),
+            ];
+          }),
+          4,
+        ) +
+        metricNote(),
+    )
+  );
+}
+function updates() {
+  const rows = D.nowcast.filter((r) => r.cv === 0.04 && [0, 12, state.period].includes(r.month));
+  const get = (k) => rows.filter((r) => r.update === k);
+  const moved = get(state.adjustment),
+    base = get("carry"),
+    real = get("realised");
+  downloadRows = rows;
+  const byYear = moved.map((a, i) => a.rps - base[i].rps);
+  const list = [base, moved, real];
+  const series = list.map((xs, i) => ({
+    label: keyLabel(xs[0].update),
+    values: take(xs, "rps"),
+    color: [gold, green, slate][i],
+    dash: i === 2,
+  }));
+  return (
+    intro(
+      title(5, "Exploratory update  ·  daily public traffic index", "探索性更新  ·  公开日度车流指数"),
+      T("Better traffic data, better forecasts?", "里程估得更准，预测就更好吗？"),
+      T(
+        "Update the carried mileage with a national index through a chosen month. Take the ratio to the same months two years earlier. Use the full change or half the change in log terms.",
+        "用指定月份之前的全国车流指数调整里程。将本年截至当月的日均指数除以两年前同期值。尝试完整比值或比值的平方根。",
+      ),
+    ) +
+    tools(
+      options("period", T("Index through", "指数截至"), [
+        [3, T("March", "3 月")],
+        [6, T("June", "6 月")],
+        [9, T("September", "9 月")],
+      ]),
+      options("adjustment", T("Multiplier", "调整方式"), pairs(["full", "half"])),
+      exportLink(),
+    ) +
+    layout(
+      panel(
+        heading(T("Total score by target year", "总数分布逐年得分")) +
+          stats(
+            stat(T("Unchanged RPS", "原始 RPS"), fmt(avg(base, "rps"))),
+            stat(T("Updated RPS", "更新后 RPS"), fmt(avg(moved, "rps")), "", "accent"),
+            stat(T("Years improved", "改善年份"), byYear.filter((v) => v < 0).length + " / 6"),
+          ) +
+          trend(
+            "RPS",
+            years.map((v) => String(v).slice(2)),
+            series,
+            0,
+            Math.ceil(Math.max(...series.flatMap((s) => s.values)) / 80) * 80,
+            asInt,
+          ) +
+          metricNote(),
+      ),
+      panel(
+        heading(T("Watch the later years", "留意后三年")) +
+          table(
+            [T("RPS change", "RPS 变化"), "2020–22", "2023–25"],
+            [["Δ", signed(mean(byYear.slice(0, 3))), signed(mean(byYear.slice(3)))]],
+          ) +
+          note(
+            T(
+              "At the June cutoff, taking a square root improves all first three years, then loses every one of the next three. Even final traffic cannot fix a misspecified collision rate.",
+              "用半年指数的平方根修正，前三年全部改善，后三年全都变差。即使给出最终里程，也无法修正错误的碰撞率假设。",
+            ),
+          ) +
+          cap(
+            T(
+              "The index begins on 1 March 2020. Earlier dates are assigned the reference level of one. Only the last three comparisons need no padding. Inputs are revised and become available after the index month.",
+              "指数始于 2020 年 3 月 1 日，此前日期按基准 1 填充。只有最后三次对照完全不需填充。指数会修订，且要在当月过后才发布。",
+            ),
+          ) +
+          cap(
+            T(
+              "All totals use the same 4% shared annual shock. Final mileage is a retrospective scenario.",
+              "所有总数采用相同的 4% 共同波动。最终真实里程只用于事后对照。",
+            ),
+          ),
+      ),
+    ) +
+    panel(
+      heading(T("What changed the count error?", "计数误差从哪里来？")) +
+        table(
+          [
+            T("Year", "年份"),
+            T("Multiplier", "倍数"),
+            T("Actual", "实际"),
+            T("Forecast", "预测"),
+            T("Mileage component", "里程部分"),
+            T("Remaining error", "其余误差"),
+            T("Change in RPS", "RPS 变化"),
+          ],
+          moved.map((r, i) => [
+            r.year,
+            fmt(r.projected_billion / base[i].projected_billion, 3),
+            asInt(r.observed),
+            fmt(r.mean, 1),
+            signed(r.mean - real[i].mean, 1),
+            signed(real[i].signed, 1),
+            signed(byYear[i]),
+          ]),
+        ) +
+        cap(
+          T(
+            "Mileage component equals the forecast minus the forecast using final area mileage. The remaining error is the latter minus the observed count. Together they give signed error. This identity has no causal interpretation.",
+            "里程部分等于当前预测减去采用各地区最终里程的预测。后者减去实际值为其余误差。两项之和是预测减实际的有符号误差。这是算术分解，不代表因果关系。",
+          ),
+        ),
+    )
+  );
+}
+
+function priors() {
+  const pair = D.reversals[state.pair];
+  const name = (k) => E(D.areas[k]);
+  const xs = [pair.first, pair.second].map((k) =>
+    rates.find((r) => r.prior === state.prior && r.area === k),
+  );
+  const choices = ["wide", "tight", "loose", "low", "high"];
+  const at = (k) => D.peers.filter((r) => r.prior === k);
+  const pairNames = (r) => name(r.first) + " / " + name(r.second);
+  const compareLabel =
+    state.prior === "wide" ? T("Reference prior", "参考先验") : T("Alternative prior", "其他先验");
+  downloadRows = D.reversals.map((r) => ({
+    ...r,
+    area_a: D.areas[r.first],
+    area_b: D.areas[r.second],
+  }));
+  return (
+    intro(
+      title(6, "Historical rate estimates  ·  2015–19", "历史发生率估计  ·  2015–19"),
+      T("Which rate is higher?", "哪一个发生率更高？"),
+      T(
+        "Ordering posterior means and asking which latent rate is more likely to be higher disagree in 136 of 19,701 pairs. All disagreements are close calls. Excluding the smallest exposure leaves 132.",
+        "按后验均值排序和比较真实发生率谁更可能较高，19,701 对中有 136 对答案相反。它们都很接近五五开。去掉里程最小的地区仍有 132 对。",
+      ),
+    ) +
+    tools(
+      menu(
+        "pair",
+        T("Pair under the reference prior", "参考先验下的反向案例"),
+        D.reversals.map((v, i) => [i, i + 1 + " · " + pairNames(v)]),
+      ),
+      exportLink(),
+    ) +
+    layout(
+      panel(
+        heading(T("A small difference in means", "均值只差一点点")) +
+          cap(
+            T(
+              "Rates per billion motor vehicle miles under the reference prior.",
+              "参考先验下每十亿机动车英里的发生率。",
+            ),
+          ) +
+          stats(
+            stat(
+              "A · " + name(pair.first),
+              fmt(pair.first_mean, 4),
+              T("Higher mean", "均值较高"),
+              "accent",
+            ),
+            stat("B · " + name(pair.second), fmt(pair.second_mean, 4), T("Lower mean", "均值较低")),
+          ) +
+          heading(T("Chance of the higher latent rate", "潜在发生率较高的后验概率")) +
+          mini("A", pair.probability, pct(pair.probability, 2), green) +
+          mini("B", 1 - pair.probability, pct(1 - pair.probability, 2), gold) +
+          note(
+            T(
+              "B has the edge on probability. Even the strongest reversal is only 3.15 percentage points from a coin flip. This is a comparison of estimators and loss functions, never a regional safety ranking.",
+              "B 的胜出概率略高。最明显的一对距五五开也只有约 3.15 个百分点。这里只对比估计量和决策准则，不能用作地区安全排名。",
+            ),
+          ),
+      ),
+      panel(
+        heading(T("Change the prior", "改变先验")) +
+          tools(
+            menu(
+              "prior",
+              T("Assumption", "假设"),
+              choices.map((k) => [k, k === "wide" ? T("Reference", "参考") : keyLabel(k)]),
+            ),
+          ) +
+          table(
+            [compareLabel, "A", "B"],
+            [
+              [T("Collisions", "致命碰撞数"), ...xs.map((r) => r.events)],
+              [T("Billion miles", "十亿英里"), ...xs.map((r) => fmt(r.billion_miles, 4))],
+              [T("Raw rate", "原始发生率"), ...xs.map((r) => fmt(r.raw, 3))],
+              [T("Posterior mean", "后验均值"), ...xs.map((r) => fmt(r.mean, 4))],
+              [T("Posterior SD", "后验标准差"), ...xs.map((r) => fmt(r.sd, 3))],
+              [T("Pooling weight", "总体权重"), ...xs.map((r) => pct(r.pool_weight, 1))],
+            ],
+            3,
+          ) +
+          cap(
+            T(
+              "Changing this assumption updates the table only. The probability comparison stays on the reference prior. The pooling weight is the average conditional weight on the population mean.",
+              "切换先验只更新本表。上方的两两概率比较始终使用参考先验。总体权重是条件收缩权重的后验平均值。",
+            ),
+          ),
+      ),
+    ) +
+    panel(
+      heading(T("How many peer histories remain?", "可借鉴的历史还剩多少？")) +
+        cap(
+          T(
+            "Average hidden-area log loss, 2020–25. Each column changes how many real peer histories the model can use.",
+            "2020–25 隐藏地区的平均对数损失。每列改变用于拟合的真实同组地区数量。",
+          ),
+        ) +
+        table(
+          [T("Prior", "先验"), "8", "32", T("All · 159 or 160", "全部 · 159 或 160")],
+          choices.map((k) => [
+            k === "wide" ? T("Reference", "参考") : keyLabel(k),
+            ...at(k).map((v) => fmt(v.nll, 4)),
+          ]),
+          choices.indexOf(state.prior),
+        ) +
+        cap(
+          T(
+            "Five nested subset draws at 8 and 32 per fold. These reuse outcomes. The prior centre or expected spread of area rates changes between rows.",
+            "每折对 8 和 32 个地区分别做五次嵌套抽取，重复使用相同的目标记录。每行改变总体发生率中心或地区间的相对离散程度。",
+          ),
+        ),
+    )
+  );
+}
+function review() {
+  const model = state.model,
+    size = state.budget;
+  const rows = D.review.filter((r) => r.method === model && r.slots === size);
+  const active = rows.filter((r) => r.policy === state.policy),
+    now = active.find((r) => r.year === state.year);
+  const plan = records
+    .filter((r) => r.method === model && r.year === state.year)
+    .sort((a, b) => a[state.policy + "_rank"] - b[state.policy + "_rank"])
+    .slice(0, size);
+  const policies = ["chance", "excess", "count"];
+  downloadRows = plan.map((r) => ({ ...r, name: D.areas[r.area], rule: state.policy, slots: size }));
+  return (
+    intro(
+      title(7, "Retrospective selection  ·  records only", "历史名单复核  ·  仅作记录检验"),
+      T("Which records would you check?", "如果只能复核一部分记录呢？"),
+      T(
+        "A record qualifies when its count reaches 1.5 times its past five-year average, rounded up, with a minimum of three. Pick a list before looking at outcomes. One slot buys one record review.",
+        "历史五年均值的 1.5 倍向上取整，最低为三起。达到门槛就记为命中。先按预测选名单，再对照结果。一个名额只能复核一条记录。",
+      ),
+    ) +
+    tools(
+      yearPicker(),
+      menu("model", T("Forecast", "模型"), pairs(["roads", "fixed", "wide", "direct"])),
+      options(
+        "budget",
+        T("Annual slots", "每年名额"),
+        [5, 10, 20, 40].map((k) => [k, k]),
+      ),
+      menu("policy", T("Sort by", "排序依据"), pairs(policies)),
+      exportLink(),
+    ) +
+    layout(
+      panel(
+        heading(T("Keep the same rule for six years", "六年始终使用同一规则")) +
+          stats(
+            stat(
+              T("Actual hits", "实际命中"),
+              total(active, "hits") + " / " + size * 6,
+              T("Selected records", "选中记录"),
+              "accent",
+            ),
+            stat(T("Predicted hits", "预测命中"), fmt(total(active, "expected_hits"), 1)),
+            stat(
+              T("Random selection", "随机选取"),
+              fmt(total(active, "random_hits"), 1),
+              T("In expectation", "期望值"),
+            ),
+          ) +
+          table(
+            [
+              T("Objective", "目标"),
+              T("Hits", "命中"),
+              T("Excess units", "超出量"),
+              T("Swaps", "替换数"),
+            ],
+            policies.map((k) => {
+              const q = rows.filter((r) => r.policy === k);
+              return [keyLabel(k), total(q, "hits"), total(q, "extra"), total(q, "changes")];
+            }),
+            policies.indexOf(state.policy),
+          ) +
+          cap(
+            T(
+              "Excess counts from the threshold upward, including one unit for reaching it. Swaps are replacements relative to the chance-based selection.",
+              "超出量从门槛本身开始计数，刚到门槛计一。替换数是相对概率排序名单替换的名额。",
+            ),
+          ),
+      ),
+      panel(
+        heading(T("Selected year", "当前年份"), '<span class="yearBadge">' + state.year + "</span>") +
+          stats(
+            stat(
+              T("Found", "命中"),
+              now.hits + " / " + now.events,
+              T("Of all qualifying records", "占全部达标记录"),
+            ),
+            stat(T("Hindsight ceiling", "事后上限"), now.best_hits, T("With this budget", "同样名额")),
+          ) +
+          note(
+            T(
+              "Expected counts tend to favour larger areas with higher thresholds. A threshold event rewards a different choice. Neither objective estimates harm prevented.",
+              "按预期总数往往会选中门槛也较高的大地区。若目标是达到门槛，最优名单就会不同。两项都不能推断避免了多少伤害。",
+            ),
+          ),
+      ),
+    ) +
+    panel(
+      heading(T("Check the individual records", "复核各条记录")) +
+        cap(
+          T("Ranked with information through ", "历史截到 ") +
+            (state.year - 2) +
+            T(
+              ". Shading marks observed hits. Export includes only the selected list.",
+              " 年。着色为实际命中。导出仅包含当前名单。",
+            ),
+        ) +
+        table(
+          [
+            "#",
+            T("Area", "地区"),
+            T("Threshold", "门槛"),
+            T("Mean", "均值"),
+            T("Chance", "概率"),
+            T("Expected excess", "期望超出量"),
+            T("Observed", "实际"),
+          ],
+          plan.map((r, i) => [
+            i + 1,
+            E(D.areas[r.area]),
+            r.threshold,
+            fmt(r.mean),
+            pct(r.probability, 1),
+            fmt(r.excess),
+            r.observed,
+          ]),
+          plan.flatMap((r, i) => (r.observed >= r.threshold ? [i] : [])),
+        ),
+    )
+  );
+}
+function adjust(key) {
+  if (key === "target") state.compare = state.target + "_matched";
+}
+function enhance() {
+  for (const wrap of document.querySelectorAll(".scroller")) {
+    if (wrap.scrollWidth > wrap.clientWidth + 2) {
+      wrap.insertAdjacentHTML(
+        "beforebegin",
+        '<div class="hint">' + T("Scroll table sideways", "横向滑动可查看更多列") + " →</div>",
+      );
+    }
+  }
+  const select = $("heldName");
+  if (!select) return;
+  const dots = [...document.querySelectorAll("circle[data-place]")];
+  function choose(area) {
+    select.value = area;
+    const mark = dots.find((r) => r.dataset.place === area);
+    const target = downloadRows.find((r) => r.area === area);
+    document.querySelector("#marker")?.remove();
+    const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    for (const k of ["cx", "cy"]) ring.setAttribute(k, mark.getAttribute(k));
+    ring.id = "marker";
+    ring.setAttribute("r", "7");
+    ring.setAttribute("fill", "none");
+    ring.setAttribute("stroke", ink);
+    ring.setAttribute("stroke-width", "2");
+    ring.setAttribute("pointer-events", "none");
+    mark.parentElement.appendChild(ring);
+    $("peek").textContent =
+      (target.outside ? T("Outside", "范围外") : T("Inside", "范围内")) +
+      T(" · Δ log loss ", " · 对数损失变化 ") +
+      signed(target.roads_minus_intercept, 3);
+  }
+  for (const el of dots) el.addEventListener("click", () => choose(el.dataset.place));
+  select.addEventListener("change", () => choose(select.value));
+  choose(select.value);
+}
+function page() {
+  return { sum: totalView, replicate, transfer, scores, update: updates, priors, review }[state.page]();
+}

@@ -1,61 +1,62 @@
-# Bayesian group rates
+# Can local forecasts add up?
 
-**Would you choose the group with the highest expected rate, or the one most likely to have the higher rate?**
+In 2024, two models gave **exactly the same count distribution in each of 199 British areas**. Both expected 1,616 fatal collisions in total. One put its 90% interval at 1,548–1,685. The other put it at 1,491–1,743. The recorded total was **1,502**.
 
-They can be different. In a constructed example, group A has a posterior mean of **1.2035 events per period** against **1.1314** for B. Yet the probability that A has the higher underlying rate is **48.71%**. This study traces the difference to exposure, assumptions about the population and the reward for choosing well.
+The difference was whether all areas shared one annual fluctuation. A second test in Australia then challenged how much a better model of the total actually helps.
 
-[Four-page study](reports/Case_Study.pdf) · [Download the bilingual explorer](https://github.com/xyq100000-gif/prior-sensitivity-hierarchical-counts/raw/refs/heads/main/index.html) · [Methods](docs/methods.md) · [Synthetic data](data/provenance.md)
+[Read the illustrated study](reports/Case_Study.pdf) · [Download the bilingual explorer](https://github.com/xyq100000-gif/prior-sensitivity-hierarchical-counts/raw/refs/heads/main/index.html) · [Methods](docs/methods.md) · [Data and licences](data/provenance.md)
 
-Open the downloaded **index.html** in a browser. Keep the historical prior and move A from one period to three. Then change the price of missing an alert. Switch to **中文** for Chinese. All calculations in the viewer run offline.
+Open the downloaded **index.html** locally. Try 2024, switch the annual variation to zero and watch the two distributions coincide. In **Two countries**, compare drift first with the five-year product and then with its own mean-matched reference. Switch to **中文** for Chinese. The reader works offline and exports the selected records.
 
-![Estimated rates as exposure grows, with a separate decision for each objective](reports/dashboard.png)
+![Forecasts for the same 199 areas, with separate and shared annual shocks](reports/dashboard.png)
 
+## Which findings held up?
 
-## Three comparisons
+| Test | Result | Limitation |
+|---|---|---|
+| [Use other areas' histories](docs/methods.md) | Five-year hierarchical pooling reduced local log loss from 2.33818 to 2.30968. | Gains concentrated in smaller exposures. The largest 50 areas were slightly worse on average. |
+| [Withhold all local collision history](docs/transfer.md) | Adding road and location features to an intercept improved log loss in all six years across five folds. | Withhold one whole country at a time and the average sign reverses. A 50/50 mixture helped overall but still lost in London. |
+| [Keep area probabilities fixed](docs/aggregates.md) | With 4% annual variation, sharing reduced mean total RPS from 145.47 to 131.57. | The 90% interval still missed 2020–22. It grew from 135 to 246 counts wide on average. |
+| [Check two countries](docs/external.md) | At identical area means the drift forecast beat its matched independent reference in 9 of 12 years in both Britain and Australia. | It **failed** to beat the original five-year benchmark on mean RPS in either country. |
+| [Select records for review](results/review.csv) | For 20 places per year, probability ranking found 45 threshold crossings. Ranking by predicted count found one. | The threshold scales with past counts. The exercise measures retrieval on observed records. |
 
-### A ranking that could never reverse
+Log loss penalises assigning low probability to the observed count. Ranked probability score (RPS) measures error across the cumulative distribution. Both favour lower values. The calibration, width and performance by year matter alongside the averages.
 
-The archived synthetic panel contains 488 events across 50 groups. Each group has ten periods. The shared gamma-Poisson model gives every group a posterior mean of the form **A + B × total**, with the same positive B. A different common hyperprior cannot reverse two distinct totals in this design.
+## From a prior question to a forecast
 
-The old simulation produced several top-ten lists. Nine groups had more than 13 events. Three groups tied at 13, filling ranks 10 through 12. All changes at the selection boundary came from ties. For groups with 14 and 13 events, the higher estimated rate still has only a 57.10% posterior chance of exceeding the other true rate under the weak prior. [Inspect the ordering](results/ranks.csv) and [leave-one-group-out scores](results/loo.csv).
+The [previous study](https://github.com/xyq100000-gif/prior-sensitivity-hierarchical-counts/tree/archive-v2-count-lab) demonstrated a possible reversal between two Bayesian rankings with simulated data. The [earlier version](https://github.com/xyq100000-gif/prior-sensitivity-hierarchical-counts/tree/archive-v1-prior-study) is also preserved. In a real 2015–19 comparison, [136 of 19,701 pairs](results/reversals.csv) reverse. Even the strongest example is close to 50%. A separate [peer experiment](results/peers.csv) shows why prior choice matters more with only eight peers.
 
-### A genuine reversal after changing exposure
+The extension uses **reported fatal collisions**. One incident counts once, even if multiple people died. It includes 4,378 harmonised British area-years and 176 Australian state and territory years. It distributes only aggregate data, including a national daily traffic index for a separate update experiment. It does not estimate individual risk, preventable deaths or treatment effects.
 
-Add A with one event in one period and B with 11 events in ten periods to the original panel. A concentrated hypothetical historical prior centred at six pulls the short observation toward a higher population rate. Increasing A's exposure while preserving its observed rate reverses the expected-rate decision after two periods. With the weak prior, B always leads. All [40 comparisons](results/exposure.csv) are included.
+### What the models could see
 
-### When is borrowing worth it?
+- **British study.** The [analysis plan](docs/design.md) and [development decisions](results/selection.json) separate model selection in 2012–18 from rolling evaluation in 2020–25. Histories stop two years before the target. A workbook layout preview exposed some 2020–23 cells for four areas. Those figures were not used for selection. The [paired table](results/contrasts.csv) also reports 2024–25.
+- **Exploratory work.** After seeing the British results, the study challenged model selection, checked geographic extrapolation, combined predictive distributions, evaluated later traffic information and built integer allocations consistent with a forecast total.
+- **External check.** A [second plan](docs/replication_plan.md) set the counts-only comparison before constructing the Australian panel. Both countries use the same calendar, 2014–25 targets and separate fits. Earlier public headlines included some national totals. Neither plan has external registration. All inputs use fixed, revised snapshots.
 
-The simulation compares seven forecasting policies on 40,000 independent training panels in 20 scenarios. Each predicts six count probabilities for a **new group**. The numbers below use eight groups, gamma-distributed rates and equal starting weights for the weak and historical components.
+## Reproduce locally
 
-| True mean | Change in excess log loss vs weak prior | Paired Monte Carlo SE | Interpretation |
-| ---: | ---: | ---: | --- |
-| 3 | +0.02488 | 0.00114 | Partial borrowing hurts |
-| 4 | +0.00903 | 0.00114 | A worse forecast can still yield a better alert |
-| 6 | −0.02927 | 0.00083 | The historical target matches |
+The core uses Python, NumPy and SciPy. Tested with CPython 3.14.3. Install in a clean environment and run from the project root.
 
-Loss is in nats per new group. At a true mean of four, the probability of at least five events is 36.98%. If an unnecessary alert costs one and a miss costs two, the mixture reduces expected regret by 0.04345 units. At equal costs it increases regret by 0.08163. No forecasts change between these comparisons.
-
-The [full simulation](results/simulation.csv) reports every scenario, including structural zeros, a fully pooled comparator and an additional interval-coverage check. The [cost sensitivity](results/costs.csv) reuses these forecasts at seven cost ratios. A finite polynomial expansion and independent two-dimensional quadrature check the numerical integration. See the [design](docs/design.json) and [verification record](results/audit.json).
-
-## Reproduce the evidence
-
-Use Python 3.14 in a fresh environment. The checked Windows run used CPython 3.14.3. After installation, the commands below work offline.
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe run.py --out replay
-.\.venv\Scripts\python.exe verify.py --compare replay
-.\.venv\Scripts\python.exe presentation/build.py
+```sh
+python -m pip install -r requirements.txt
+python reproduce.py
+python reproduce.py --full
 ```
 
-On macOS or Linux use `python3.14` and `.venv/bin/python`. Choose a new output directory. The study runs 25 tests, evaluates the priors and checks all 980 decision rows using an independent action-count formula. The comparison checks all eight results including a versioned audit record. Software versions and low-order numerical differences can change the reference files. For a quick check, run `python verify.py`.
+The quick run executes 87 tests, verifies input hashes, recomputes summaries and review outcomes, checks the offline reader and generates a historical list without reading its target outcomes. The full run refits the methods, computes the geographic and external challenges, and compares all 29 result CSVs. It uses a temporary directory. Small floating-point differences are checked numerically.
 
-The final command rebuilds the bilingual viewer in memory and compares it to the published HTML. Add `--out preview.html` to write a new file. For optional interface tests, make Playwright 1.62.1 available to Node.js and run `node presentation/check.cjs runs/browser` with Edge or set `BROWSER_PATH` to a Chromium executable. The [print source](presentation/brief.html) is a fixed narrative snapshot. Use A4, no margins and background graphics.
+To see every stage, start with a new directory. The first step reads only the development prefix. The second checks the locked choices and first forecasts. The third adds the exploratory analyses.
 
-## Project history
+```sh
+python -m ratepanel develop --out runs/study
+python -m ratepanel evaluate --out runs/study
+python -m ratepanel extend --out runs/study
+python -m ratepanel forecast --through 2019 --method roads --rule chance --slots 20 --out runs/list.csv
+```
 
-The earlier panel is a fixed synthetic example with no known generating seed. This version includes its sufficient totals, an independent simulation with known truth and a separate sensitivity analysis. Historical information and alert costs are hypothetical. This follow-up was developed with AI assistance.
+- [Rebuild the public aggregates](data/provenance.md) if you want to audit the original sources. This optional download is over 1.5 GB.
+- [Bayesian quadrature](docs/bayes.md) is checked using separate integration coordinates. [Dynamic filtering](docs/dynamic.md) uses a second, finer grid. [Total forecasts](docs/direct_sum.md) are checked by direct convolution.
+- For browser tests install Playwright for Node.js alongside Edge or set `BROWSER_PATH` to a Chromium executable. Run `node presentation/check.cjs runs/screens`. No browser or network is needed to fit the models.
 
-[Original study](https://github.com/xyq100000-gif/prior-sensitivity-hierarchical-counts/tree/archive-v1-prior-study) · [Original commit](https://github.com/xyq100000-gif/prior-sensitivity-hierarchical-counts/commit/6f1cfb14d888fbb318412943e8b71c0a8b7ec5a7)
-
+**Attribution.** Contains UK Department for Transport public sector information under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Australian sources are BITRE's [Australian Road Deaths Database](https://catalogue.data.infrastructure.gov.au/dataset/australian-road-deaths-database), accessed 18 December 2026, under Creative Commons Attribution. See [source notes and changes](data/provenance.md) for both vintages and archive credit. AI tools assisted with research design, implementation, testing and writing.

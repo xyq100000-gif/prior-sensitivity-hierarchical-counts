@@ -30,10 +30,29 @@ def read_json(name):
 
 
 def payload():
-    data = {k: read_csv(k + ".csv") for k in ("exposure", "balanced", "ranks", "loo", "borrowing", "simulation")}
-    data["costs"] = [[r[k] for k in ("population", "groups", "true_mu", "prior", "miss_cost",
-                                     "alert_rate", "regret", "change_vs_weak", "mcse")]
-                     for r in read_csv("costs.csv")]
+    def rows(key):
+        return read_csv(key+".csv")
+    data={key:rows(key) for key in ("national","coherence","external","revisions","transfer","nowcast","scores","reversals","review","contrasts")}
+    data["bins"]={str(r["year"])+"_"+str(round(100*r["cv"]))+"_"+r["law"]:[] for r in data["national"]}
+    for r in rows("national_bins"):
+        data["bins"][str(r["year"])+"_"+str(round(100*r["cv"]))+"_"+r["law"]].append(r["mass"])
+    data["areas"]={}
+    with (ROOT/"data/panel.csv").open(encoding="utf8",newline="") as f:
+        for r in csv.DictReader(f):
+            if r["year"]!="2004":break
+            data["areas"][r["area"]]=r["name"]
+    for key in ("overlap","records","rates"):
+        values=rows(key)
+        data[key]={"fields":list(values[0]),"values":[list(row.values()) for row in values]}
+    data["peers"]=[]
+    for size in (8,32,"all"):
+        for name in ("wide","loose","tight","low","high"):
+            sample=[r for r in rows("peers") if r["prior"]==name and r["available"]==size]
+            data["peers"].append(dict(available=size,prior=name,nll=sum(r["nll"]*r["held"] for r in sample)/sum(r["held"] for r in sample)))
+    data["pit"]={}
+    for r in rows("pit"):
+        samples=data["pit"].setdefault(r["case"]+"_"+r["method"],[0.]*10)
+        samples[r["bin"]-1]+=r["weight"]/1194
     return data
 
 

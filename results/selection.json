@@ -1,0 +1,42 @@
+{
+  "training": "d7ce850b2a3d95a9b996df6a382ae4ef4016d050abe103ca8ec7a09d0f904e8b",
+  "selection_years": [
+    2012,
+    2018
+  ],
+  "diagnostic": 2019,
+  "tables": {
+    "development": "972f19a17c2d3e1a23381726c6d32dec0204603990ce559a352d8e76a9261af3",
+    "aggregate_dev": "9e8e93c527da90fe3d2e55360c8596a5145d3aac48334b69aced0983f5ca50f3",
+    "rates": "829827fe01d23a20ddb6ba4f563a57af713c410446aa737274d639e32d82f28f",
+    "reversals": "e50c26031bf8d76a8b88af389044e021efb18c756fa5e4c903cc12cd3b333870"
+  },
+  "sources": {
+    "docs/design.md": "5e2d7c294c2a7e30e2f9ec6a467c009f9c82d35009cfb0307ab8edc67d6e1547",
+    "data/build.py": "75cc685425603801701381efe4458bd685ddadcae01ab6bd2d750f5bf513fef5",
+    "ratepanel/aggregate.py": "c4fcfdc89d30cf372b77120d9f5f13e05ff93508fbd73b8ee8e62c9f962e33f3",
+    "ratepanel/bayes.py": "205b69d894246d319999bc77f582c279b5fd01ce1e46b6692cef92608c94fc4b",
+    "ratepanel/comparison.py": "8432f28f68ccbf0387e40d5ad1d157cc53a38f026b4a6fec1457355a31ac7347",
+    "ratepanel/context.py": "faaa3e37402a0141e7e1ff0fb30a43379170eb2f5f80d9aa45f3cfa37a355349",
+    "ratepanel/data.py": "e93e9c79136afd1ad3b612e4fe8116dcf7e1bca88da586d3b096ad488d195ab5",
+    "ratepanel/direct_sum.py": "fc905c72270172a831575df38c2f57c59038844211adf7807443f2076433a0c4",
+    "ratepanel/distribution.py": "1d3fb88efc2060bcec9355c8f349520b44adeb556eec5a89bd8e5d4dba263dac",
+    "ratepanel/dynamic.py": "6dde598d5987a13b6b203bd6ec786652eea250aa220530bf150e991d1cf02071",
+    "ratepanel/evaluate.py": "d46abfbf758894eab4fabd93fe99f1ed8c178e5ec41070ed52510ea10410d78e",
+    "ratepanel/joint.py": "87c0d5f96faa337bffd8d1904cfc01ed115aa182aed187b5f59fb6de5cf26037",
+    "ratepanel/models.py": "9e05a7ebae7cfc9c6adb5027fcf023a09feaf39320bd5e6808060649d21ba67c",
+    "ratepanel/protocol.py": "76d360e83eccf7483f996555ad523b3eb28352eee72024e13ab54146af259deb",
+    "ratepanel/review.py": "d8e2dd32d387b465417007b3b504d096fd787836cc59f37b1dd0c967cba59412",
+    "ratepanel/sensitivity.py": "96c9874879d78e797ea2d1c2fa75dd193edd3f547136c219225d28ebe4b70a53"
+  },
+  "selected": {
+    "known": "roads",
+    "hidden": "roads",
+    "shock_cv": 0.04,
+    "secondary_cv": 0.08
+  },
+  "forecasts": {
+    "2020": "53b7820fec59cd8911e4148bc59cd0a847f37399d0a044c87fd268e13adf9965",
+    "2021": "08947bd358fae233063ee50a287f98a7f69dc54830df9824448074a39d217167"
+  }
+}
